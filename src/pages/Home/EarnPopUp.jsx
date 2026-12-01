@@ -5,9 +5,14 @@ const users = [
   { name: 'Mia', location: 'Luxemburg', earnings: 2000 },
   { name: 'John', location: 'New York', earnings: 1500 },
   { name: 'Emily', location: 'London', earnings: 3000 },
-  { name: 'Marvis', location: 'London', earnings: 5000 },
+  { name: 'Marvis', location: 'Los Angeles', earnings: 5000 },
   { name: 'David', location: 'Paris', earnings: 2500 },
-  { name: 'Bryan', location: 'Paris', earnings: 2500 },
+  { name: 'Bryan', location: 'Berlin', earnings: 2500 },
+  { name: 'Sarah', location: 'Tokyo', earnings: 4000 },
+  { name: 'Alex', location: 'Sydney', earnings: 3500 },
+  { name: 'Desiny', location: 'South Africa', earnings: 10000 },
+  { name: 'Broussard', location: 'Canada', earnings: 8000 },
+  
   // Add more users here...
 ];
 

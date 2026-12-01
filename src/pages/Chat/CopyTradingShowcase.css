@@ -1,0 +1,35 @@
+.copy-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.section-banner {
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+
+.copy-card {
+  padding: 16px;
+}
+
+.copy-card h3 {
+  margin-top: 0;
+}
+
+.copy-card p {
+  margin: 8px 0;
+  color: var(--text-dim);
+}
+
+.copy-card button {
+  margin-top: 8px;
+}
+
+@media (max-width: 850px) {
+  .copy-grid {
+    grid-template-columns: 1fr;
+  }
+}

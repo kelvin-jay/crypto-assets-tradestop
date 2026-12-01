@@ -1,121 +1,277 @@
-import React, { useEffect, useState } from "react";
-import "./AdminKYC.css";
+import { useCallback, useEffect, useState } from 'react';
+import { getStoredAuthToken } from '../../lib/mongoCompat/shared';
+import './AdminKYC.css';
 
-const ADMIN_API_KEY = "your-very-secret-admin-key"; // Use env variable in production!
+const API_BASE = (import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000').replace(/\/$/, '');
+const authHeaders = () => ({ Authorization: `Bearer ${getStoredAuthToken()}` });
 
 const statusColors = {
-  pending: "#ffc107",
-  verified: "#28a745",
-  rejected: "#dc3545",
+  pending: '#ffc107',
+  verified: '#28a745',
+  rejected: '#dc3545',
 };
 
 const AdminKYC = () => {
   const [kycList, setKycList] = useState({});
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState({});
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [noteInput, setNoteInput] = useState({});
   const [actionLoading, setActionLoading] = useState({});
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [clearingReviewed, setClearingReviewed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
-  // Fetch all KYC submissions
-  const fetchKYCList = async () => {
-    const res = await fetch("http://localhost:5000/admin/kyc/all", {
-      headers: {
-        "x-admin-key": ADMIN_API_KEY,
-      },
-    });
-    return res.json();
-  };
-
-  useEffect(() => {
-    fetchKYCList().then((data) => {
-      setKycList(data);
-      setLoading(false);
-    });
-  }, []);
-
-  // Approve or reject KYC
-  const handleKYCAction = async (email, status) => {
-    setActionLoading((prev) => ({ ...prev, [email]: true }));
-    const message =
-      status === "rejected"
-        ? prompt("Enter rejection reason:")
-        : "Your KYC has been verified!";
-    await fetch("http://localhost:5000/admin/kyc/verify", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-admin-key": ADMIN_API_KEY,
-      },
-      body: JSON.stringify({ email, status, message }),
-    });
-    setKycList(await fetchKYCList());
-    setActionLoading((prev) => ({ ...prev, [email]: false }));
-  };
-
-  // Save admin note
-  const handleNoteSave = async (email) => {
-    await fetch("http://localhost:5000/admin/kyc/note", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-admin-key": ADMIN_API_KEY,
-      },
-      body: JSON.stringify({ email, note: noteInput[email] }),
-    });
-    setKycList(await fetchKYCList());
-    setNoteInput((prev) => ({ ...prev, [email]: "" }));
-  };
-
-  // Delete KYC record and files
-  const handleDelete = async (email) => {
-    if (
-      window.confirm(
-        "Are you sure you want to permanently delete this KYC submission?"
-      )
-    ) {
-      await fetch("http://localhost:5000/admin/kyc/delete", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-admin-key": ADMIN_API_KEY,
-        },
-        body: JSON.stringify({ email }),
+  const openDocument = async (kyc, field) => {
+    try {
+      const response = await fetch(`${API_BASE}/api/admin/kyc/${kyc._id}/document/${field}`, {
+        headers: authHeaders(),
       });
-      setKycList(await fetchKYCList());
+      if (!response.ok) throw new Error('Unable to open document.');
+      const objectUrl = URL.createObjectURL(await response.blob());
+      window.open(objectUrl, '_blank', 'noopener,noreferrer');
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to open document.');
     }
   };
 
-  const filtered = Object.values(kycList).filter(
-    (kyc) =>
-      kyc.fullName?.toLowerCase().includes(search.toLowerCase()) ||
-      kyc.email?.toLowerCase().includes(search.toLowerCase()) ||
-      kyc.kycStatus?.toLowerCase().includes(search.toLowerCase())
-  );
+  // Fetch all KYC submissions
+  const fetchKYCList = useCallback(async () => {
+    const res = await fetch(`${API_BASE}/api/admin/kyc`, { headers: authHeaders() });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Unable to load KYC submissions.');
+    return Object.fromEntries(
+      (data.submissions || []).map((submission) => [submission.email, submission])
+    );
+  }, []);
+
+  useEffect(() => {
+    fetchKYCList()
+      .then(setKycList)
+      .catch((requestError) => setError(requestError.message))
+      .finally(() => setLoading(false));
+  }, [fetchKYCList]);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    setError('');
+    try {
+      setKycList(await fetchKYCList());
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to refresh KYC submissions.');
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  // Approve or reject KYC
+  const handleKYCAction = async (kyc, status) => {
+    const message =
+      status === 'rejected' ? prompt('Enter rejection reason:') : 'Your KYC has been verified!';
+    if (message === null) return;
+    if (!window.confirm(`${status === 'verified' ? 'Approve' : 'Reject'} KYC for ${kyc.email}?`))
+      return;
+    setActionLoading((prev) => ({ ...prev, [kyc.email]: true }));
+    setError('');
+    setNotice('');
+    try {
+      const res = await fetch(`${API_BASE}/api/admin/kyc/${kyc._id}/review`, {
+        method: 'POST',
+        headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, message }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'KYC review failed.');
+      setKycList(await fetchKYCList());
+      setNotice(`KYC for ${kyc.email} was ${status}.`);
+    } catch (requestError) {
+      setError(requestError.message || 'KYC review failed.');
+    } finally {
+      setActionLoading((prev) => ({ ...prev, [kyc.email]: false }));
+    }
+  };
+
+  // Save admin note
+  const handleNoteSave = async (kyc) => {
+    try {
+      const res = await fetch(`${API_BASE}/api/admin/kyc/${kyc._id}/note`, {
+        method: 'PATCH',
+        headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ note: noteInput[kyc.email] }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Unable to save note.');
+      setKycList(await fetchKYCList());
+      setNoteInput((prev) => ({ ...prev, [kyc.email]: '' }));
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to save note.');
+    }
+  };
+
+  // Delete KYC record and files
+  const handleDelete = async (kyc) => {
+    if (
+      !window.confirm(`Permanently delete the KYC submission for ${kyc.email} and its documents?`)
+    )
+      return;
+    setActionLoading((prev) => ({ ...prev, [kyc.email]: true }));
+    setError('');
+    setNotice('');
+    try {
+      const res = await fetch(`${API_BASE}/api/admin/kyc/${kyc._id}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Unable to delete KYC submission.');
+      setKycList(await fetchKYCList());
+      setNotice(
+        data.cleanupWarnings?.length
+          ? `The record was deleted, but ${data.cleanupWarnings.length} document cleanup warning(s) need attention.`
+          : `The reviewed KYC record for ${kyc.email} was deleted.`
+      );
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to delete KYC submission.');
+    } finally {
+      setActionLoading((prev) => ({ ...prev, [kyc.email]: false }));
+    }
+  };
+
+  const reviewedCount = Object.values(kycList).filter(
+    (kyc) => ['verified', 'rejected'].includes(kyc.kycStatus)
+  ).length;
+  const hasActiveAction = Object.values(actionLoading).some(Boolean);
+
+  const handleClearReviewed = async () => {
+    if (!reviewedCount) return;
+    if (
+      !window.confirm(
+        `Permanently delete ${reviewedCount} approved or rejected KYC record(s) and their uploaded documents? Pending submissions will remain.`
+      )
+    ) {
+      return;
+    }
+
+    setClearingReviewed(true);
+    setError('');
+    setNotice('');
+    try {
+      const res = await fetch(`${API_BASE}/api/admin/kyc/reviewed`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Unable to clear reviewed submissions.');
+      setKycList(await fetchKYCList());
+      setNotice(
+        data.cleanupWarnings?.length
+          ? `${data.deletedCount} reviewed record(s) deleted. ${data.cleanupWarnings.length} document cleanup warning(s) need attention.`
+          : `${data.deletedCount} reviewed record(s) deleted.`
+      );
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to clear reviewed submissions.');
+    } finally {
+      setClearingReviewed(false);
+    }
+  };
+
+  const submissions = Object.values(kycList);
+  const counts = {
+    all: submissions.length,
+    pending: submissions.filter((kyc) => kyc.kycStatus === 'pending').length,
+    verified: submissions.filter((kyc) => kyc.kycStatus === 'verified').length,
+    rejected: submissions.filter((kyc) => kyc.kycStatus === 'rejected').length,
+  };
+  const normalizedSearch = search.trim().toLowerCase();
+  const filtered = submissions.filter((kyc) => {
+    const matchesStatus = statusFilter === 'all' || kyc.kycStatus === statusFilter;
+    const matchesSearch = [kyc.fullName, kyc.email, kyc.kycStatus].some((value) =>
+      String(value || '').toLowerCase().includes(normalizedSearch)
+    );
+    return matchesStatus && matchesSearch;
+  });
 
   return (
     <div className="kyc-admin-outer">
-      <h2 className="kyc-admin-title">KYC Submissions</h2>
-      <input
-        className="kyc-admin-search"
-        placeholder="Search by name, email, or status..."
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-      />
+      <header className="kyc-admin-heading">
+        <div>
+          <span className="kyc-admin-eyebrow">COMPLIANCE WORKSPACE</span>
+          <h2 className="kyc-admin-title">KYC Review</h2>
+          <p>Review identity checks, manage decisions, and securely clear completed cases.</p>
+        </div>
+        <div className="kyc-admin-heading-actions">
+          <button
+            type="button"
+            className="kyc-admin-btn refresh"
+            onClick={handleRefresh}
+            disabled={refreshing || loading}
+          >
+            {refreshing ? 'Refreshing…' : 'Refresh'}
+          </button>
+          <button
+            type="button"
+            className="kyc-admin-btn clear-reviewed"
+            onClick={handleClearReviewed}
+            disabled={!reviewedCount || clearingReviewed || hasActiveAction}
+          >
+            {clearingReviewed ? 'Clearing…' : `Clear reviewed (${reviewedCount})`}
+          </button>
+        </div>
+      </header>
+      <div className="kyc-admin-summary" aria-label="KYC submission totals">
+        <div><span>Total cases</span><strong>{counts.all}</strong></div>
+        <div><span>Awaiting review</span><strong>{counts.pending}</strong></div>
+        <div><span>Approved</span><strong>{counts.verified}</strong></div>
+        <div><span>Declined</span><strong>{counts.rejected}</strong></div>
+      </div>
+      {error && (
+        <div className="kyc-admin-error" role="alert">
+          {error}
+        </div>
+      )}
+      {notice && <div className="kyc-admin-notice" role="status">{notice}</div>}
+      <div className="kyc-admin-toolbar">
+        <input
+          className="kyc-admin-search"
+          type="search"
+          placeholder="Search name, email, or status"
+          aria-label="Search KYC submissions"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <select
+          className="kyc-admin-filter"
+          aria-label="Filter submissions by status"
+          value={statusFilter}
+          onChange={(event) => setStatusFilter(event.target.value)}
+        >
+          <option value="all">All statuses ({counts.all})</option>
+          <option value="pending">Awaiting review ({counts.pending})</option>
+          <option value="verified">Approved ({counts.verified})</option>
+          <option value="rejected">Declined ({counts.rejected})</option>
+        </select>
+      </div>
       {loading ? (
-        <div className="kyc-admin-loading">Loading...</div>
+        <div className="kyc-admin-loading" role="status">Loading submissions…</div>
       ) : filtered.length === 0 ? (
-        <div className="kyc-admin-empty">No KYC submissions found.</div>
+        <div className="kyc-admin-empty">
+          <strong>No matching submissions</strong>
+          <span>Try changing the status filter or search terms.</span>
+        </div>
       ) : (
         filtered.map((kyc) => (
           <div
             key={kyc.email}
-            className={`kyc-admin-card ${
-              expanded[kyc.email] ? "expanded" : ""
-            }`}
+            className={`kyc-admin-card ${expanded[kyc.email] ? 'expanded' : ''}`}
           >
-            <div
+            <button
+              type="button"
               className="kyc-admin-card-header"
+              aria-expanded={Boolean(expanded[kyc.email])}
+              aria-label={`Toggle details for ${kyc.fullName || kyc.email}`}
               onClick={() =>
                 setExpanded((prev) => ({
                   ...prev,
@@ -130,13 +286,13 @@ const AdminKYC = () => {
               <span
                 className="kyc-admin-status"
                 style={{
-                  background: statusColors[kyc.kycStatus] || "#888",
-                  color: "#fff",
+                  background: statusColors[kyc.kycStatus] || '#888',
+                  color: '#fff',
                 }}
               >
                 {kyc.kycStatus}
               </span>
-            </div>
+            </button>
             {expanded[kyc.email] && (
               <div className="kyc-admin-card-body">
                 <div className="kyc-admin-fields">
@@ -147,118 +303,92 @@ const AdminKYC = () => {
                     <b>DOB:</b> {kyc.dob}
                   </div>
                   <div>
+                    <b>Country:</b> {kyc.country || 'Not provided'}
+                  </div>
+                  <div>
                     <b>Address:</b> {kyc.address}
                   </div>
                   <div>
-                    <b>SSN:</b> {kyc.ssn}
-                  </div>
-                  <div>
-                    <b>Submitted:</b>{" "}
-                    {kyc.date && new Date(kyc.date).toLocaleString()}
+                    <b>Submitted:</b> {kyc.date && new Date(kyc.date).toLocaleString()}
                   </div>
                 </div>
                 <div className="kyc-admin-docs">
                   <div>
-                    <b>Driver's License:</b>{" "}
-                    {kyc.driversLicenseFile ? (
-                      /\.(jpg|jpeg|png|gif)$/i.test(kyc.driversLicenseFile) ? (
-                        <img
-                          src={`http://localhost:5000/${kyc.driversLicenseFile.replace(
-                            /\\/g,
-                            "/"
-                          )}`}
-                          alt="Driver's License"
-                          className="kyc-admin-doc-img"
-                        />
-                      ) : (
-                        <a
-                          href={`http://localhost:5000/${kyc.driversLicenseFile.replace(
-                            /\\/g,
-                            "/"
-                          )}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          View PDF
-                        </a>
-                      )
+                    <b>Identity document ({kyc.identityDocumentType || 'legacy'}):</b>{' '}
+                    {kyc.hasIdentityDocument ? (
+                      <button
+                        type="button"
+                        className="kyc-admin-btn"
+                        onClick={() => openDocument(kyc, 'identity')}
+                      >
+                        View document
+                      </button>
                     ) : (
-                      <span style={{ color: "#888" }}>Not uploaded</span>
+                      <span style={{ color: '#888' }}>Not uploaded</span>
                     )}
                   </div>
                   <div>
-                    <b>Social Security Card:</b>{" "}
-                    {kyc.sscFile ? (
-                      /\.(jpg|jpeg|png|gif)$/i.test(kyc.sscFile) ? (
-                        <img
-                          src={`http://localhost:5000/${kyc.sscFile.replace(
-                            /\\/g,
-                            "/"
-                          )}`}
-                          alt="SSC"
-                          className="kyc-admin-doc-img"
-                        />
-                      ) : (
-                        <a
-                          href={`http://localhost:5000/${kyc.sscFile.replace(
-                            /\\/g,
-                            "/"
-                          )}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          View PDF
-                        </a>
-                      )
+                    <b>
+                      {kyc.documentWorkflowVersion >= 2
+                        ? 'Proof of address:'
+                        : 'Secondary document (legacy):'}{' '}
+                    </b>
+                    {kyc.hasSecondaryDocument ? (
+                      <button
+                        type="button"
+                        className="kyc-admin-btn"
+                        onClick={() => openDocument(kyc, 'secondary')}
+                      >
+                        View document
+                      </button>
                     ) : (
-                      <span style={{ color: "#888" }}>Not uploaded</span>
+                      <span style={{ color: '#888' }}>Not uploaded</span>
                     )}
                   </div>
                 </div>
                 <div className="kyc-admin-actions">
-                  {kyc.kycStatus === "pending" && (
+                  {kyc.kycStatus === 'pending' && (
                     <>
                       <button
                         className="kyc-admin-btn verify"
-                        disabled={actionLoading[kyc.email]}
-                        onClick={() => handleKYCAction(kyc.email, "verified")}
+                        disabled={actionLoading[kyc.email] || clearingReviewed}
+                        onClick={() => handleKYCAction(kyc, 'verified')}
                       >
-                        {actionLoading[kyc.email] ? "Processing..." : "Verify"}
+                        {actionLoading[kyc.email] ? 'Processing...' : 'Verify'}
                       </button>
                       <button
                         className="kyc-admin-btn reject"
-                        disabled={actionLoading[kyc.email]}
-                        onClick={() => handleKYCAction(kyc.email, "rejected")}
+                        disabled={actionLoading[kyc.email] || clearingReviewed}
+                        onClick={() => handleKYCAction(kyc, 'rejected')}
                       >
                         Reject
                       </button>
                     </>
                   )}
-                  {kyc.kycStatus !== "pending" && (
-                    <span>
-                      <b>Admin Message:</b> {kyc.kycMessage}
-                      {kyc.kycStatus === "rejected" && (
-                        <button
-                          className="kyc-admin-btn reject"
-                          style={{ background: "#6c757d", marginLeft: 10 }}
-                          onClick={() => handleDelete(kyc.email)}
-                        >
-                          Delete
-                        </button>
-                      )}
-                    </span>
+                  {kyc.kycStatus !== 'pending' && (
+                    <div className="kyc-admin-reviewed-actions">
+                      <span>
+                        <b>Admin Message:</b> {kyc.kycMessage}
+                      </span>
+                      <button
+                        type="button"
+                        className="kyc-admin-btn delete-record"
+                        disabled={actionLoading[kyc.email] || clearingReviewed}
+                        onClick={() => handleDelete(kyc)}
+                      >
+                        {actionLoading[kyc.email] ? 'Deleting…' : 'Delete record'}
+                      </button>
+                    </div>
                   )}
                 </div>
                 <div className="kyc-admin-note">
-                  <b>Admin Note:</b>{" "}
-                  <span style={{ color: "#007bff" }}>
-                    {kyc.adminNote || "None"}
-                  </span>
+                  <b>Admin Note:</b>{' '}
+                  <span style={{ color: '#007bff' }}>{kyc.adminNote || 'None'}</span>
                   <div style={{ marginTop: 6 }}>
                     <input
                       className="kyc-admin-note-input"
                       placeholder="Add note..."
-                      value={noteInput[kyc.email] || ""}
+                      value={noteInput[kyc.email] || ''}
                       onChange={(e) =>
                         setNoteInput((prev) => ({
                           ...prev,
@@ -266,10 +396,7 @@ const AdminKYC = () => {
                         }))
                       }
                     />
-                    <button
-                      className="kyc-admin-btn note"
-                      onClick={() => handleNoteSave(kyc.email)}
-                    >
+                    <button className="kyc-admin-btn note" onClick={() => handleNoteSave(kyc)}>
                       Save Note
                     </button>
                   </div>

@@ -97,7 +97,7 @@ const Testimonies = () => {
   return (
     <div className="testimonies-section">
       <div className="header">
-        <h2>What our users say about <br /> Crypto Asset Tradetop</h2>
+        <h2>What our users say about <br /> Crypto Assets Tradestop</h2>
         <h3>Real people, real stories</h3>
       </div>
       <div className="animation-container">

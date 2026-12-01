@@ -1,0 +1,133 @@
+.admin-announcements {
+  color: #20343b;
+  display: grid;
+  gap: 14px;
+  max-width: 960px;
+  padding: 4px 8px 24px;
+}
+.admin-announcements h2 {
+  color: #122b36;
+  margin: 0;
+}
+.admin-announcements-eyebrow {
+  color: #18745f;
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin: 0 0 -10px;
+  text-transform: uppercase;
+}
+.admin-announcement-form {
+  background: #fff;
+  border: 1px solid #dbe4e4;
+  border-radius: 5px;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 16px;
+}
+.admin-announcement-form label {
+  color: #62747b;
+  display: grid;
+  font-size: 0.82rem;
+  gap: 5px;
+}
+.admin-announcement-form label:nth-child(2),
+.admin-announcement-form > button,
+.admin-announcement-error,
+.admin-announcement-success {
+  grid-column: 1 / -1;
+}
+.admin-announcement-form input,
+.admin-announcement-form select,
+.admin-announcement-form textarea {
+  background: #fff;
+  border: 1px solid #cbd8da;
+  border-radius: 4px;
+  color: #20343b;
+  font: inherit;
+  min-height: 40px;
+  padding: 8px 10px;
+}
+.admin-announcement-form textarea {
+  resize: vertical;
+}
+.admin-announcements button {
+  background: #146b58;
+  border: 0;
+  border-radius: 4px;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+  justify-self: start;
+  padding: 9px 12px;
+}
+.admin-announcements button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+.admin-announcements button.secondary {
+  background: #fff;
+  border: 1px solid #bfd0d1;
+  color: #32515a;
+}
+.admin-announcement-error {
+  color: #9b382a;
+  margin: 0;
+}
+.admin-announcement-success {
+  color: #176848;
+  margin: 0;
+}
+.admin-announcement-list {
+  background: #fff;
+  border: 1px solid #dbe4e4;
+  border-radius: 5px;
+  padding: 14px;
+}
+.admin-announcement-list-head {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+.admin-announcement-list h3 {
+  color: #122b36;
+  font-size: 1rem;
+  margin: 0;
+}
+.admin-announcement-list article {
+  align-items: flex-start;
+  border-top: 1px solid #e7eded;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 12px 0;
+}
+.admin-announcement-list article strong,
+.admin-announcement-list article span {
+  display: block;
+}
+.admin-announcement-list article span {
+  color: #65777d;
+  font-size: 0.78rem;
+  margin-top: 4px;
+}
+.admin-announcement-list article p {
+  color: #34474e;
+  margin: 7px 0 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 620px) {
+  .admin-announcements {
+    padding: 0 0 18px;
+  }
+  .admin-announcement-form {
+    grid-template-columns: 1fr;
+  }
+  .admin-announcement-form label:nth-child(2),
+  .admin-announcement-form > button,
+  .admin-announcement-error,
+  .admin-announcement-success {
+    grid-column: auto;
+  }
+}

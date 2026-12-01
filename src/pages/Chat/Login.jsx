@@ -1,188 +1,209 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import Navbar from '../../components/Navbar/Navbar';
-import { auth, db } from './firebase';
 import {
-  GoogleAuthProvider,
+  signInWithEmailAndPassword,
   signInWithPopup,
   sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-} from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
+  getCurrentUser,
+} from '../../lib/mongoCompat/shared';
 import { useNavigate } from 'react-router-dom';
 import { FaGoogle } from 'react-icons/fa';
 import { toast, ToastContainer } from 'react-toastify';
 import Preloader from '../Home/Preloader';
-import './Login.css';
+import './AuthPages.css';
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [resetPasswordEmail, setResetPasswordEmail] = useState('');
   const [showResetPassword, setShowResetPassword] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false); // Add this line
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [loginLoading, setLoginLoading] = useState(false);
   const navigate = useNavigate();
-  const storeUserData = async (user) => {
-    try {
-      const userRef = doc(db, 'users', user.uid);
-      await setDoc(userRef, {
-        name: user.displayName || 'Anonymous',
-        email: user.email,
-      });
-    } catch (e) {
-      console.error('Error storing user data: ', e);
-    }
+
+  const storeUserData = async () => {
+    // Server-backed auth stores the current user in localStorage.
+    return true;
   };
 
-  const handleLogin = async () => {
+  const handleLogin = async (event) => {
+    event.preventDefault();
     if (!email || !password) {
       toast.error('Please fill in all fields');
       return;
     }
 
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
-      const user = userCredential.user;
-
-      if (!user.emailVerified) {
-        toast.warning('Please verify your email before logging in.');
-        await auth.signOut();
-        return;
-      }
+      setLoginLoading(true);
+      const result = await signInWithEmailAndPassword(null, email, password);
+      const user = result?.user || getCurrentUser();
 
       await storeUserData(user);
       toast.success('Login successful!');
-      navigate('/Dashboard');
+      navigate(user?.role === 'admin' ? '/admin' : '/Dashboard');
     } catch (error) {
       console.error('Login error:', error);
-      switch (error.code) {
-        case 'auth/invalid-email':
-          toast.error('Invalid email address!');
-          break;
-        case 'auth/user-not-found':
-          toast.error('User not found!');
-          break;
-        case 'auth/wrong-password':
-          toast.error('Wrong password!');
-          break;
-        default:
-          toast.error(error.message);
-      }
+      toast.error(error.message || 'Login failed.');
+    } finally {
+      setLoginLoading(false);
     }
   };
 
-   const signupWithGoogle = async () => {
+  const signupWithGoogle = async () => {
     if (googleLoading) return; // Prevent multiple popups
     setGoogleLoading(true);
     try {
-      const provider = new GoogleAuthProvider();
-      const result = await signInWithPopup(auth, provider);
-      const user = result.user;
+      const result = await signInWithPopup(null, null);
+      const user = result?.user || getCurrentUser();
 
       await storeUserData(user);
       toast.success('Signed in with Google!');
-      navigate('/Dashboard');
+      navigate(user?.role === 'admin' ? '/admin' : '/Dashboard');
     } catch (error) {
-      if (error.code === 'auth/popup-closed-by-user') {
-        toast.warning('Google sign-in was cancelled.');
-      } else if (error.code === 'auth/cancelled-popup-request') {
-        toast.warning('Another popup was already open.');
-      } else {
-        console.error('Google login error:', error);
-        toast.error('Google sign-in failed.');
-      }
+      console.error('Google login error:', error);
+      toast.error(error.message || 'Google sign-in failed.');
     } finally {
       setGoogleLoading(false);
     }
   };
 
-  const handleResetPassword = async () => {
+  const handleResetPassword = async (event) => {
+    event.preventDefault();
     if (!resetPasswordEmail) {
       toast.error('Enter your email first.');
       return;
     }
 
     try {
-      await sendPasswordResetEmail(auth, resetPasswordEmail);
-      toast.success('Password reset email sent!');
+      await sendPasswordResetEmail(null, resetPasswordEmail);
+      toast.success(
+        'Password reset request submitted. In this build, contact support/admin to complete the reset.'
+      );
       setShowResetPassword(false);
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error.message || 'Password reset failed.');
     }
   };
 
   const handleNavigateToSignup = () => {
-    navigate('/Signup');
+    navigate('/signup');
   };
 
   return (
-    <div>
+    <>
       <Navbar />
       <Preloader />
       <ToastContainer position="top-right" autoClose={3000} />
-      <div className="login-container">
-        <h2 style={{ fontSize: 20, fontWeight: 'bold' }}>Sign in to start your session</h2>
+      <main className="auth-page auth-page--login">
+        <div className="auth-layout">
+          <section className="auth-visual" aria-label="Brokerage platform">
+            <div className="auth-brand">
+              <span className="auth-brand-mark" aria-hidden="true">↗</span>
+              <span>Crypto Assets Trade Pro</span>
+            </div>
+            <div className="auth-visual-copy">
+              <span className="auth-eyebrow">Your market, in focus</span>
+              <h1>Make your next move count.</h1>
+              <p>Access powerful trading tools, market insights, and your portfolio from one secure place.</p>
+            </div>
+            <div className="auth-trust-row">
+              <span className="auth-trust-icon" aria-hidden="true">✓</span>
+              <span>Secure access to your trading account</span>
+            </div>
+          </section>
 
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Email"
-        />
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Password"
-        />
+          <section className="auth-panel">
+            <div className="auth-form-wrap">
+              <p className="auth-kicker">Welcome back</p>
+              <h2 className="auth-heading">Sign in to your account</h2>
+              <p className="auth-subheading">Enter your details to continue to your dashboard.</p>
 
-        <button onClick={handleLogin}>Login</button>
+              <form className="auth-form" onSubmit={handleLogin}>
+                <div className="auth-field">
+                  <label htmlFor="login-email">Email address</label>
+                  <input
+                    className="auth-input"
+                    id="login-email"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="you@example.com"
+                    required
+                  />
+                </div>
+                <div className="auth-field">
+                  <label htmlFor="login-password">Password</label>
+                  <input
+                    className="auth-input"
+                    id="login-password"
+                    type="password"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder="Enter your password"
+                    required
+                  />
+                </div>
 
-        <p>
-          <span
-            style={{ cursor: 'pointer', color: 'blue' }}
-            onClick={() => setShowResetPassword(true)}
-          >
-            Forgot Password?
-          </span>
-        </p>
+                <div className="auth-form-options">
+                  <button
+                    type="button"
+                    className="auth-link-button"
+                    onClick={() => setShowResetPassword((current) => !current)}
+                  >
+                    Forgot password?
+                  </button>
+                </div>
 
-        {showResetPassword && (
-          <div>
-            <input
-              type="email"
-              value={resetPasswordEmail}
-              onChange={(e) => setResetPasswordEmail(e.target.value)}
-              placeholder="Enter your email"
-            />
-            <button onClick={handleResetPassword}>Reset Password</button>
-          </div>
-        )}
+                <button className="auth-submit" type="submit" disabled={loginLoading}>
+                  {loginLoading ? 'Signing in…' : 'Sign in securely'}
+                </button>
+              </form>
 
-        <p>
-          Don't have an account?{' '}
-          <span
-            onClick={handleNavigateToSignup}
-            style={{ cursor: 'pointer', color: 'red' }}
-          >
-            Signup
-          </span>
-        </p>
+              {showResetPassword && (
+                <form className="auth-reset-panel" onSubmit={handleResetPassword}>
+                  <p>Enter your account email and we’ll send password reset instructions.</p>
+                  <input
+                    className="auth-input"
+                    type="email"
+                    autoComplete="email"
+                    value={resetPasswordEmail}
+                    onChange={(event) => setResetPasswordEmail(event.target.value)}
+                    placeholder="you@example.com"
+                    aria-label="Email for password reset"
+                    required
+                  />
+                  <button className="auth-submit" type="submit">Send reset instructions</button>
+                </form>
+              )}
 
-        <hr />
-        <h2 style={{ fontSize: 15 }}>Or Login with</h2>
+              <div className="auth-divider"><span>or continue with</span></div>
+              <button
+                className="auth-google-button"
+                type="button"
+                onClick={signupWithGoogle}
+                disabled={googleLoading}
+              >
+                <FaGoogle className="google-icon" />
+                <span>{googleLoading ? 'Connecting to Google…' : 'Continue with Google'}</span>
+              </button>
 
-         <button
-        className="signup-google-btn"
-        onClick={signupWithGoogle}
-        disabled={googleLoading} // Disable while loading
-      >
-        <FaGoogle className="google-icon" />
-        <span className="google-text">
-          {googleLoading ? "Signing in..." : "Google"}
-        </span>
-      </button>
-      </div>
-    </div>
+              <p className="auth-switch">
+                New to the platform?
+                <button className="auth-inline-link" type="button" onClick={handleNavigateToSignup}>
+                  Create an account
+                </button>
+              </p>
+              <div className="auth-security-note">
+                <span aria-hidden="true">▣</span>
+                <span>Your account is protected with secure sign-in</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </>
   );
 };
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { db } from './firebase';
+import { db } from './appStorage';
 import Picker from 'emoji-picker-react';
 import './Chat.css';
 
@@ -49,23 +49,23 @@ const Chat = () => {
   const typingTimeout = useRef(null);
 
   const suggestions = [
-    "How can I reset my password?",
-    "How can I withdraw funds?",
-    "Where can I see my transaction history?",
-    "How do I contact support?",
-    "Tell me about your security features."
+    'How can I reset my password?',
+    'How can I withdraw funds?',
+    'Where can I see my transaction history?',
+    'How do I contact support?',
+    'Tell me about your security features.',
   ];
   // ...existing imports...
-const [globalAnnouncement, setGlobalAnnouncement] = useState(null);
+  const [globalAnnouncement, setGlobalAnnouncement] = useState(null);
 
-useEffect(() => {
-  const ref = db.ref('announcements/latest');
-  ref.on('value', (snapshot) => {
-    setGlobalAnnouncement(snapshot.val());
-  });
-  return () => ref.off();
-}, []);
-// ...existing code...
+  useEffect(() => {
+    const ref = db.ref('announcements/latest');
+    ref.on('value', (snapshot) => {
+      setGlobalAnnouncement(snapshot.val());
+    });
+    return () => ref.off();
+  }, []);
+  // ...existing code...
 
   // Listen for escalation flag
   useEffect(() => {
@@ -83,7 +83,7 @@ useEffect(() => {
       const data = snapshot.val();
       if (data) {
         const loadedMessages = Object.keys(data)
-          .filter(key => typeof data[key] === 'object' && data[key].text) // filter out adminTyping/escalated
+          .filter((key) => typeof data[key] === 'object' && data[key].text) // filter out adminTyping/escalated
           .map((key) => ({
             key,
             ...data[key],
@@ -250,63 +250,62 @@ useEffect(() => {
   };
 
   // Smarter bot reply function
-const getBotReply = (msg, userName) => {
-  const lowerMsg = msg.toLowerCase();
+  const getBotReply = (msg, userName) => {
+    const lowerMsg = msg.toLowerCase();
 
-  // Greetings
-  if (/^(hi|hello|hey|good morning|good afternoon|good evening)/i.test(lowerMsg)) {
-    return `Hello ${userName || 'there'}! 👋 How can I assist you today?`;
-  }
+    // Greetings
+    if (/^(hi|hello|hey|good morning|good afternoon|good evening)/i.test(lowerMsg)) {
+      return `Hello ${userName || 'there'}! 👋 How can I assist you today?`;
+    }
 
-  // Password reset
-  if (/password|reset.*password/.test(lowerMsg)) {
-    return `Hi ${userName || 'there'}, you can reset your password from your profile settings. If you have trouble, let us know!`;
-  }
+    // Password reset
+    if (/password|reset.*password/.test(lowerMsg)) {
+      return `Hi ${userName || 'there'}, you can reset your password from your profile settings. If you have trouble, let us know!`;
+    }
 
-  // Withdrawals
-  if (/withdraw|cashout|payout/.test(lowerMsg)) {
-    return `Withdrawals can be made from your wallet page. Please ensure your account is verified.`;
-  }
+    // Withdrawals
+    if (/withdraw|cashout|payout/.test(lowerMsg)) {
+      return `Withdrawals can be made from your wallet page. Please ensure your account is verified.`;
+    }
 
-  // Deposits
-  if (/deposit|fund|add money/.test(lowerMsg)) {
-    return `To deposit funds, go to your wallet and click "Deposit". If you need help, just ask!`;
-  }
+    // Deposits
+    if (/deposit|fund|add money/.test(lowerMsg)) {
+      return `To deposit funds, go to your wallet and click "Deposit". If you need help, just ask!`;
+    }
 
-  // Transaction history
-  if (/history|transactions|statement/.test(lowerMsg)) {
-    return `Your transaction history is available in your dashboard under "History".`;
-  }
+    // Transaction history
+    if (/history|transactions|statement/.test(lowerMsg)) {
+      return `Your transaction history is available in your dashboard under "History".`;
+    }
 
-  // Support
-  if (/support|help|agent|contact/.test(lowerMsg)) {
-    return `You can chat with us here for support. If you need a human agent, just type "escalate".`;
-  }
+    // Support
+    if (/support|help|agent|contact/.test(lowerMsg)) {
+      return `You can chat with us here for support. If you need a human agent, just type "escalate".`;
+    }
 
-  // Security
-  if (/security|safe|protect|secure/.test(lowerMsg)) {
-    return `We use industry-standard encryption and security practices to keep your assets safe.`;
-  }
+    // Security
+    if (/security|safe|protect|secure/.test(lowerMsg)) {
+      return `We use industry-standard encryption and security practices to keep your assets safe.`;
+    }
 
-  // Bonus
-  if (/bonus|reward|promo/.test(lowerMsg)) {
-    return `Bonuses and promotions are credited automatically if you qualify. Check our promotions page for more info.`;
-  }
+    // Bonus
+    if (/bonus|reward|promo/.test(lowerMsg)) {
+      return `Bonuses and promotions are credited automatically if you qualify. Check our promotions page for more info.`;
+    }
 
-  // Escalate
-  if (/escalate|human|real person/.test(lowerMsg)) {
-    return `I can escalate this chat to a human agent. Please wait a moment while I connect you.`;
-  }
+    // Escalate
+    if (/escalate|human|real person/.test(lowerMsg)) {
+      return `I can escalate this chat to a human agent. Please wait a moment while I connect you.`;
+    }
 
-  // Unknown or general
-  if (lowerMsg.length < 5) {
-    return `Could you please provide more details so I can assist you better?`;
-  }
+    // Unknown or general
+    if (lowerMsg.length < 5) {
+      return `Could you please provide more details so I can assist you better?`;
+    }
 
-  // Fallback: echo with friendly message
-  return `Hi ${userName || 'there'}, thanks for your message! Our support team will review: "${msg}"`;
-};
-
+    // Fallback: echo with friendly message
+    return `Hi ${userName || 'there'}, thanks for your message! Our support team will review: "${msg}"`;
+  };
 
   const onEmojiClick = (event, emojiObject) => {
     setNewMessage((prev) => prev + emojiObject.emoji);
@@ -328,16 +327,30 @@ const getBotReply = (msg, userName) => {
               Secure. Fast. Friendly.
             </div>
             <div style={{ color: '#222', marginTop: 8 }}>
-              Whether you have a specific question or need assistance, we’re here for you.<br />
-              <span style={{ color: '#007bff', fontWeight: 500 }}>What would you like to know?</span>
+              Whether you have a specific question or need assistance, we’re here for you.
+              <br />
+              <span style={{ color: '#007bff', fontWeight: 500 }}>
+                What would you like to know?
+              </span>
             </div>
           </div>
           <div className="chat-popup-actions">
-            <button className="chat-popup-btn chat-popup-btn-primary" onClick={() => { setShowChat(true); setShowPopup(false); }}>
-              <span role="img" aria-label="chat" style={{ marginRight: 6 }}>💬</span>
+            <button
+              className="chat-popup-btn chat-popup-btn-primary"
+              onClick={() => {
+                setShowChat(true);
+                setShowPopup(false);
+              }}
+            >
+              <span role="img" aria-label="chat" style={{ marginRight: 6 }}>
+                💬
+              </span>
               Let's Chat
             </button>
-            <button className="chat-popup-btn chat-popup-btn-secondary" onClick={() => setShowPopup(false)}>
+            <button
+              className="chat-popup-btn chat-popup-btn-secondary"
+              onClick={() => setShowPopup(false)}
+            >
               Cancel
             </button>
           </div>
@@ -347,46 +360,56 @@ const getBotReply = (msg, userName) => {
       {isMinimized && (
         <button className="chat-button" style={{ bottom: 0, right: 0 }} onClick={handleRestore}>
           💬
-          {unreadCount > 0 && (
-            <span className="chat-unread-badge">{unreadCount}</span>
-          )}
+          {unreadCount > 0 && <span className="chat-unread-badge">{unreadCount}</span>}
         </button>
       )}
 
       {!isMinimized && (
         <button className="chat-button" onClick={() => setShowChat(!showChat)}>
           💬
-          {unreadCount > 0 && (
-            <span className="chat-unread-badge">{unreadCount}</span>
-          )}
+          {unreadCount > 0 && <span className="chat-unread-badge">{unreadCount}</span>}
         </button>
       )}
-       {/* Inside your chat-box div, just after the chat-header */}
-{globalAnnouncement && (
-  <div style={{
-    background: '#fffbe6',
-    color: '#b8860b',
-    padding: '10px 18px',
-    borderRadius: 8,
-    margin: '12px 24px 0 24px',
-    fontWeight: 600,
-    fontSize: 15,
-    border: '1px solid #ffe58f'
-  }}>
-    📢 {globalAnnouncement.text}
-  </div>
-)}
+      {/* Inside your chat-box div, just after the chat-header */}
+      {globalAnnouncement && (
+        <div
+          style={{
+            background: '#fffbe6',
+            color: '#b8860b',
+            padding: '10px 18px',
+            borderRadius: 8,
+            margin: '12px 24px 0 24px',
+            fontWeight: 600,
+            fontSize: 15,
+            border: '1px solid #ffe58f',
+          }}
+        >
+          📢 {globalAnnouncement.text}
+        </div>
+      )}
       <div className={`chat-box ${showChat && !isMinimized ? 'show' : ''}`}>
         <div className="chat-header">
           <h2>Customer Support</h2>
           <div style={{ display: 'flex', gap: 10 }}>
-            <button title={soundOn ? "Mute" : "Unmute"} onClick={handleSoundToggle} style={{ color: soundOn ? "#ffd700" : "#fff" }}>
-              {soundOn ? "🔊" : "🔇"}
+            <button
+              title={soundOn ? 'Mute' : 'Unmute'}
+              onClick={handleSoundToggle}
+              style={{ color: soundOn ? '#ffd700' : '#fff' }}
+            >
+              {soundOn ? '🔊' : '🔇'}
             </button>
-            <button title="Minimize" onClick={handleMinimize} style={{ color: "#ffd700", fontSize: "30px" }}>
+            <button
+              title="Minimize"
+              onClick={handleMinimize}
+              style={{ color: '#ffd700', fontSize: '30px' }}
+            >
               _
             </button>
-            <button title="Close" onClick={() => setShowChat(false)} style={{ color: "#ffd700", fontSize: "30px" }}>
+            <button
+              title="Close"
+              onClick={() => setShowChat(false)}
+              style={{ color: '#ffd700', fontSize: '30px' }}
+            >
               ×
             </button>
           </div>
@@ -395,17 +418,24 @@ const getBotReply = (msg, userName) => {
           <div className="chat-messages">
             {showNamePrompt && (
               <div className="help-suggestion">
-                <form onSubmit={handleNameSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <label htmlFor="chat-name" style={{ fontWeight: 500, color: '#09005c' }}>What's your name?</label>
+                <form
+                  onSubmit={handleNameSubmit}
+                  style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+                >
+                  <label htmlFor="chat-name" style={{ fontWeight: 500, color: '#09005c' }}>
+                    What's your name?
+                  </label>
                   <input
                     id="chat-name"
                     type="text"
                     value={userName}
-                    onChange={e => setUserName(e.target.value)}
+                    onChange={(e) => setUserName(e.target.value)}
                     placeholder="Enter your name"
                     style={{ padding: 8, borderRadius: 8, border: '1px solid #bbb' }}
                   />
-                  <button type="submit" className="chat-popup-btn chat-popup-btn-primary">Continue</button>
+                  <button type="submit" className="chat-popup-btn chat-popup-btn-primary">
+                    Continue
+                  </button>
                 </form>
               </div>
             )}
@@ -426,94 +456,126 @@ const getBotReply = (msg, userName) => {
                 </div>
               </div>
             )}
-           {!showNamePrompt && messages
-  .filter(message => typeof message.text === 'string')
-  .map((message) => (
-    <div
-      className={`chat-message-bubble ${message.isAdmin ? 'bot' : 'user'}`}
-      key={message.key}
-      onMouseEnter={() => message.isAdmin && setFeedbackMsgId(message.key)}
-      onMouseLeave={() => setFeedbackMsgId(null)}
-    >
-      {message.fileUrl && (
-        <div style={{ marginBottom: 6 }}>
-          <a href={message.fileUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#007bff', textDecoration: 'underline' }}>
-            📎 {message.fileName}
-          </a>
-        </div>
-      )}
-      <span>{message.text}</span>
-                {message.isAdmin && feedbackMsgId === message.key && !feedbackGiven[message.key] && (
-                  <div style={{ marginTop: 8 }}>
-                    <span style={{ marginRight: 8, color: '#888' }}>Was this helpful?</span>
-                    <button style={{ marginRight: 4 }} onClick={() => handleFeedback(message.key, 'yes')}>👍</button>
-                    <button onClick={() => handleFeedback(message.key, 'no')}>👎</button>
+            {!showNamePrompt &&
+              messages
+                .filter((message) => typeof message.text === 'string')
+                .map((message) => (
+                  <div
+                    className={`chat-message-bubble ${message.isAdmin ? 'bot' : 'user'}`}
+                    key={message.key}
+                    onMouseEnter={() => message.isAdmin && setFeedbackMsgId(message.key)}
+                    onMouseLeave={() => setFeedbackMsgId(null)}
+                  >
+                    {message.fileUrl && (
+                      <div style={{ marginBottom: 6 }}>
+                        <a
+                          href={message.fileUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: '#007bff', textDecoration: 'underline' }}
+                        >
+                          📎 {message.fileName}
+                        </a>
+                      </div>
+                    )}
+                    <span>{message.text}</span>
+                    {message.isAdmin &&
+                      feedbackMsgId === message.key &&
+                      !feedbackGiven[message.key] && (
+                        <div style={{ marginTop: 8 }}>
+                          <span style={{ marginRight: 8, color: '#888' }}>Was this helpful?</span>
+                          <button
+                            style={{ marginRight: 4 }}
+                            onClick={() => handleFeedback(message.key, 'yes')}
+                          >
+                            👍
+                          </button>
+                          <button onClick={() => handleFeedback(message.key, 'no')}>👎</button>
+                        </div>
+                      )}
+                    {message.isAdmin && feedbackGiven[message.key] && (
+                      <div
+                        style={{
+                          marginTop: 8,
+                          color: feedbackGiven[message.key] === 'yes' ? '#4CAF50' : '#e74c3c',
+                        }}
+                      >
+                        {feedbackGiven[message.key] === 'yes'
+                          ? 'Thanks for your feedback!'
+                          : "We'll try to do better!"}
+                      </div>
+                    )}
                   </div>
-                )}
-                {message.isAdmin && feedbackGiven[message.key] && (
-                  <div style={{ marginTop: 8, color: feedbackGiven[message.key] === 'yes' ? '#4CAF50' : '#e74c3c' }}>
-                    {feedbackGiven[message.key] === 'yes' ? "Thanks for your feedback!" : "We'll try to do better!"}
-                  </div>
-                )}
-              </div>
-            ))}
+                ))}
             {botTyping && (
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                margin: '8px 0 8px auto',
-                maxWidth: 120
-              }}>
-                <div style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: '50%',
-                  background: '#dcf8c6',
-                  color: '#007bff',
+              <div
+                style={{
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: 700,
-                  fontSize: 16,
-                  marginRight: 8
-                }}>
+                  margin: '8px 0 8px auto',
+                  maxWidth: 120,
+                }}
+              >
+                <div
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: '50%',
+                    background: '#dcf8c6',
+                    color: '#007bff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: 700,
+                    fontSize: 16,
+                    marginRight: 8,
+                  }}
+                >
                   A
                 </div>
-                <div style={{
-                  background: '#dcf8c6',
-                  borderRadius: 18,
-                  padding: '10px 18px',
-                  fontSize: 16,
-                  color: '#222',
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.06)'
-                }}>
+                <div
+                  style={{
+                    background: '#dcf8c6',
+                    borderRadius: 18,
+                    padding: '10px 18px',
+                    fontSize: 16,
+                    color: '#222',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+                  }}
+                >
                   <span className="typing">
-                    <span style={{
-                      display: 'inline-block',
-                      width: 6,
-                      height: 6,
-                      background: '#888',
-                      borderRadius: '50%',
-                      marginRight: 2,
-                      animation: 'blink 1s infinite alternate'
-                    }}></span>
-                    <span style={{
-                      display: 'inline-block',
-                      width: 6,
-                      height: 6,
-                      background: '#888',
-                      borderRadius: '50%',
-                      marginRight: 2,
-                      animation: 'blink 1s 0.2s infinite alternate'
-                    }}></span>
-                    <span style={{
-                      display: 'inline-block',
-                      width: 6,
-                      height: 6,
-                      background: '#888',
-                      borderRadius: '50%',
-                      animation: 'blink 1s 0.4s infinite alternate'
-                    }}></span>
+                    <span
+                      style={{
+                        display: 'inline-block',
+                        width: 6,
+                        height: 6,
+                        background: '#888',
+                        borderRadius: '50%',
+                        marginRight: 2,
+                        animation: 'blink 1s infinite alternate',
+                      }}
+                    ></span>
+                    <span
+                      style={{
+                        display: 'inline-block',
+                        width: 6,
+                        height: 6,
+                        background: '#888',
+                        borderRadius: '50%',
+                        marginRight: 2,
+                        animation: 'blink 1s 0.2s infinite alternate',
+                      }}
+                    ></span>
+                    <span
+                      style={{
+                        display: 'inline-block',
+                        width: 6,
+                        height: 6,
+                        background: '#888',
+                        borderRadius: '50%',
+                        animation: 'blink 1s 0.4s infinite alternate',
+                      }}
+                    ></span>
                   </span>
                   <span style={{ marginLeft: 8 }}>Typing...</span>
                 </div>
@@ -525,64 +587,78 @@ const getBotReply = (msg, userName) => {
               </div>
             )}
             {adminTyping && (
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                margin: '8px 0 8px auto',
-                maxWidth: 180
-              }}>
-                <div style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: '50%',
-                  background: '#dcf8c6',
-                  color: '#007bff',
+              <div
+                style={{
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: 700,
-                  fontSize: 16,
-                  marginRight: 8
-                }}>
+                  margin: '8px 0 8px auto',
+                  maxWidth: 180,
+                }}
+              >
+                <div
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: '50%',
+                    background: '#dcf8c6',
+                    color: '#007bff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: 700,
+                    fontSize: 16,
+                    marginRight: 8,
+                  }}
+                >
                   A
                 </div>
-                <div style={{
-                  background: '#dcf8c6',
-                  borderRadius: 18,
-                  padding: '10px 18px',
-                  fontSize: 16,
-                  color: '#222',
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.06)'
-                }}>
+                <div
+                  style={{
+                    background: '#dcf8c6',
+                    borderRadius: 18,
+                    padding: '10px 18px',
+                    fontSize: 16,
+                    color: '#222',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+                  }}
+                >
                   <span className="typing">
-                    <span style={{
-                      display: 'inline-block',
-                      width: 6,
-                      height: 6,
-                      background: '#888',
-                      borderRadius: '50%',
-                      marginRight: 2,
-                      animation: 'blink 1s infinite alternate'
-                    }}></span>
-                    <span style={{
-                      display: 'inline-block',
-                      width: 6,
-                      height: 6,
-                      background: '#888',
-                      borderRadius: '50%',
-                      marginRight: 2,
-                      animation: 'blink 1s 0.2s infinite alternate'
-                    }}></span>
-                    <span style={{
-                      display: 'inline-block',
-                      width: 6,
-                      height: 6,
-                      background: '#888',
-                      borderRadius: '50%',
-                      animation: 'blink 1s 0.4s infinite alternate'
-                    }}></span>
+                    <span
+                      style={{
+                        display: 'inline-block',
+                        width: 6,
+                        height: 6,
+                        background: '#888',
+                        borderRadius: '50%',
+                        marginRight: 2,
+                        animation: 'blink 1s infinite alternate',
+                      }}
+                    ></span>
+                    <span
+                      style={{
+                        display: 'inline-block',
+                        width: 6,
+                        height: 6,
+                        background: '#888',
+                        borderRadius: '50%',
+                        marginRight: 2,
+                        animation: 'blink 1s 0.2s infinite alternate',
+                      }}
+                    ></span>
+                    <span
+                      style={{
+                        display: 'inline-block',
+                        width: 6,
+                        height: 6,
+                        background: '#888',
+                        borderRadius: '50%',
+                        animation: 'blink 1s 0.4s infinite alternate',
+                      }}
+                    ></span>
                   </span>
-                  <span style={{ marginLeft: -8, fontSize: 14, display: 'flex' }}>Support typing...</span>
+                  <span style={{ marginLeft: -8, fontSize: 14, display: 'flex' }}>
+                    Support typing...
+                  </span>
                 </div>
               </div>
             )}
@@ -599,12 +675,14 @@ const getBotReply = (msg, userName) => {
                   border: 'none',
                   fontSize: 22,
                   cursor: 'pointer',
-                  marginRight: 4
+                  marginRight: 4,
                 }}
                 onClick={() => setShowEmojiPicker((prev) => !prev)}
                 title="Emoji"
                 tabIndex={-1}
-              >😊</button>
+              >
+                😊
+              </button>
               {showEmojiPicker && (
                 <div style={{ position: 'absolute', bottom: 60, left: 10, zIndex: 2000 }}>
                   <Picker onEmojiClick={onEmojiClick} />
@@ -629,9 +707,7 @@ const getBotReply = (msg, userName) => {
                 📎
               </label>
               {file && (
-                <span style={{ fontSize: 12, color: '#007bff', marginRight: 4 }}>
-                  {file.name}
-                </span>
+                <span style={{ fontSize: 12, color: '#007bff', marginRight: 4 }}>{file.name}</span>
               )}
               <button type="submit">Send</button>
             </form>

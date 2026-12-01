@@ -4,6 +4,7 @@ import { FaBitcoin, FaEthereum, FaRegCreditCard, FaUniversity, FaTenge } from 'r
 import { SiTether } from 'react-icons/si';
 import './PurchaseTrade.css';
 
+
 const coins = [
   { symbol: 'BTC', name: 'Bitcoin', icon: <FaBitcoin color="#f7931a" /> },
   { symbol: 'ETH', name: 'Ethereum', icon: <FaEthereum color="#627eea" /> },

@@ -157,6 +157,9 @@
 }
 
 .btn, .btn-1 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: linear-gradient(90deg, #ffc300 60%, #ff6f00 100%);
   color: #23234a;
   font-weight: 700;
@@ -167,6 +170,7 @@
   cursor: pointer;
   box-shadow: 0 2px 12px #ffc30033;
   transition: background 0.2s, color 0.2s, transform 0.2s;
+  text-decoration: none;
 }
 
 .btn-1 {

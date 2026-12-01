@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
-import firebase from "firebase/compat/app";
-import "firebase/compat/database";
+import mongoCompat from "../../lib/mongoCompat/compatApp.js";
 import "./SiteControls.css"; // Assuming you have a CSS file for styling
 
 const SiteControls = () => {
@@ -9,7 +8,7 @@ const SiteControls = () => {
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
-    const db = firebase.database();
+    const db = mongoCompat.database();
     db.ref("global_announcement").once("value", snap => {
       setAnnouncement(snap.val()?.text || "");
     });
@@ -19,7 +18,7 @@ const SiteControls = () => {
   }, []);
 
   const handleSaveAnnouncement = async () => {
-    const db = firebase.database();
+    const db = mongoCompat.database();
     await db.ref("global_announcement").set({
       text: announcement,
       timestamp: Date.now(),
@@ -29,7 +28,7 @@ const SiteControls = () => {
   };
 
   const handleToggleSiteMode = async () => {
-    const db = firebase.database();
+    const db = mongoCompat.database();
     const newMode = siteMode === "live" ? "maintenance" : "live";
     await db.ref("site_mode").set(newMode);
     setSiteMode(newMode);

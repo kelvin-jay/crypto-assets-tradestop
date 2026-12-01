@@ -1,0 +1,130 @@
+.copy-trading-public {
+  min-height: 100vh;
+  background: #0a1422;
+}
+
+.copy-trading-hero {
+  min-height: 390px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 0.6fr);
+  align-items: center;
+  gap: 30px;
+}
+
+.copy-trading-hero-copy {
+  position: relative;
+  z-index: 1;
+}
+
+.copy-trading-hero-mark {
+  position: relative;
+  width: min(100%, 300px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(42, 111, 190, 0.2), rgba(13, 30, 50, 0.04) 67%);
+}
+
+.copy-trading-orbit {
+  position: absolute;
+  inset: 10%;
+  border: 1px solid rgba(126, 186, 249, 0.25);
+  border-radius: 50%;
+  transform: rotate(-24deg) scaleY(0.48);
+}
+
+.copy-trading-orbit-two {
+  transform: rotate(55deg) scaleY(0.48);
+}
+
+.copy-trading-mark-core {
+  width: 92px;
+  height: 92px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(150, 203, 255, 0.45);
+  border-radius: 26px;
+  color: #b7dcff;
+  background: linear-gradient(145deg, rgba(50, 121, 204, 0.42), rgba(16, 39, 65, 0.86));
+  box-shadow: 0 0 50px rgba(58, 140, 230, 0.27);
+  font-size: 2rem;
+  transform: rotate(-8deg);
+}
+
+.copy-trading-mark-tag {
+  position: absolute;
+  right: 0;
+  bottom: 20%;
+  padding: 9px 13px;
+  border: 1px solid rgba(151, 185, 225, 0.2);
+  border-radius: 9px;
+  color: #c8dcf3;
+  background: rgba(8, 20, 34, 0.88);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.copy-trading-benefits .public-card {
+  min-height: 190px;
+}
+
+.copy-trading-risk-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  margin-top: 24px;
+  padding: 17px 19px;
+  border: 1px solid rgba(151, 185, 225, 0.15);
+  border-left: 3px solid #4285f4;
+  border-radius: 12px;
+  color: #9eafc5;
+  background: rgba(12, 27, 44, 0.72);
+}
+
+.copy-trading-risk-note > svg {
+  flex: 0 0 auto;
+  margin-top: 3px;
+  color: #8fc6ff;
+}
+
+.copy-trading-risk-note p {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.65;
+}
+
+.copy-trading-risk-note a {
+  color: #9acbff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.copy-trading-risk-note a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 720px) {
+  .copy-trading-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .copy-trading-hero-mark {
+    width: min(58vw, 230px);
+    margin-top: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copy-trading-public *,
+  .copy-trading-public *::before,
+  .copy-trading-public *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

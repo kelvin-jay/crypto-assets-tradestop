@@ -1,39 +1,14 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import "./CryptoAsset.css";
 import AOS from "aos";
 import "aos/dist/aos.css";
+import { Link } from "react-router-dom";
 
-const statsData = [
-  { label: "Active Users", value: 120000 },
-  { label: "Assets Tracked", value: 350 },
-  { label: "Countries", value: 80 }
+const marketHighlights = [
+  { value: "Crypto", label: "Digital asset pricing" },
+  { value: "Multi-asset", label: "Market exploration" },
+  { value: "One workspace", label: "Portfolio and account tools" }
 ];
-
-const AnimatedStat = ({ value, label, aos, aosDelay }) => {
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    let start = 0;
-    const end = value;
-    if (start === end) return;
-    let incrementTime = 12;
-    let step = Math.ceil(end / 60);
-    const timer = setInterval(() => {
-      start += step;
-      if (start >= end) {
-        start = end;
-        clearInterval(timer);
-      }
-      setCount(start);
-    }, incrementTime);
-    return () => clearInterval(timer);
-  }, [value]);
-  return (
-    <div className="stat" data-aos={aos} data-aos-delay={aosDelay}>
-      <div className="stat-value">{count.toLocaleString()}</div>
-      <div className="stat-label">{label}</div>
-    </div>
-  );
-};
 
 const CryptoAsset = () => {
   useEffect(() => {
@@ -68,27 +43,23 @@ const CryptoAsset = () => {
           </span>
         </div>
         <div className="stats-row">
-          {statsData.map((stat, idx) => (
-            <AnimatedStat
-              key={idx}
-              value={stat.value}
-              label={stat.label}
-              aos="fade-up"
-              aosDelay={100 * idx}
-            />
+          {marketHighlights.map((highlight, idx) => (
+            <div className="stat" key={highlight.value} data-aos="fade-up" data-aos-delay={100 * idx}>
+              <div className="stat-value">{highlight.value}</div>
+              <div className="stat-label">{highlight.label}</div>
+            </div>
           ))}
         </div>
         <div className="text-grade">
           <h2 data-aos="fade-down" data-aos-delay="0">
-            Grow Your Crypto Portfolio<br />with Confidence
+            Explore Markets<br />with a Clearer View
           </h2>
           <p data-aos="fade-up" data-aos-delay="100">
-            Discover, track, and manage your favorite digital assets in one secure place.
-            Our platform provides real-time data, advanced analytics, and a seamless experience for both beginners and pros.
+            Discover supported assets and use portfolio and account tools from one connected trading workspace.
           </p>
-          <button data-aos="zoom-in" data-aos-delay="200">
-            Get Started
-          </button>
+          <Link to="/signup" className="text-grade-action" data-aos="zoom-in" data-aos-delay="200">
+            Create an account
+          </Link>
         </div>
       </div>
     </section>

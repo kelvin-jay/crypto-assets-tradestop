@@ -1,66 +1,132 @@
-import React, { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getAuth } from 'firebase/auth';
+import { getCurrentUser, getStoredAuthToken } from '../../lib/mongoCompat/shared';
 import KYCStatus from './KYCStatus';
 import KYCForm from './KYCForm';
 import './KYC.css';
 
+const API_BASE = (import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000').replace(/\/$/, '');
+
 const KYC = () => {
   const navigate = useNavigate();
-  const auth = getAuth();
-  const user = auth.currentUser;
+  const user = getCurrentUser();
   const email = user?.email;
+  const token = getStoredAuthToken();
 
   const [kycData, setKycData] = useState(null);
   const [checking, setChecking] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [refreshError, setRefreshError] = useState('');
 
-  // Check KYC status on mount and when email changes
-  useEffect(() => {
+  const loadKycStatus = useCallback(async ({ showLoading = true } = {}) => {
     if (!email) {
-      setChecking(false);
+      if (showLoading) setChecking(false);
       return;
     }
-    setChecking(true);
-    fetch(`http://localhost:5000/kyc/status/${encodeURIComponent(email)}`)
-      .then(res => res.ok ? res.json() : null)
-      .then(data => {
-        setKycData(data);
-        setChecking(false);
-      })
-      .catch(() => setChecking(false));
-  }, [email]);
+    if (showLoading) {
+      setChecking(true);
+      setLoadError('');
+    }
+    try {
+      const response = await fetch(`${API_BASE}/kyc/status/${encodeURIComponent(email)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (response.status === 404) {
+        setKycData(null);
+        setLoadError('');
+        setRefreshError('');
+        return;
+      }
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Unable to load your verification status.');
+      setKycData(data);
+      setLoadError('');
+      setRefreshError('');
+    } catch (error) {
+      const message = error.message || 'Unable to load your verification status.';
+      if (showLoading) setLoadError(message);
+      else setRefreshError('Unable to refresh your verification status. Retrying automatically.');
+    } finally {
+      if (showLoading) setChecking(false);
+    }
+  }, [email, token]);
 
-  // Show loading while checking
-  if (checking) return <div className="kyc-bg"><div className="kyc-card">Loading...</div></div>;
+  useEffect(() => {
+    loadKycStatus();
+  }, [loadKycStatus]);
 
-  // If KYC exists and is not rejected, show status card
- // Show status card for any KYC record
+  useEffect(() => {
+    if (!email) return undefined;
+    const refresh = () => loadKycStatus({ showLoading: false });
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
+    const intervalId = window.setInterval(refreshWhenVisible, 15000);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
+  }, [email, loadKycStatus]);
+
+  if (!email) {
+    return (
+      <div className="kyc-bg">
+        <section className="kyc-empty-card">
+          <div className="kyc-empty-icon">!</div>
+          <h1>Sign in to verify your identity</h1>
+          <p>Your verification application is linked securely to your account.</p>
+          <button className="kyc-primary-btn" type="button" onClick={() => navigate('/login')}>
+            Go to sign in
+          </button>
+        </section>
+      </div>
+    );
+  }
+
+  if (checking)
+    return (
+      <div className="kyc-bg">
+        <div className="kyc-loading-card" role="status">
+          <span className="kyc-spinner" />
+          <span>Loading your verification workspace…</span>
+        </div>
+      </div>
+    );
+
+  if (loadError)
+    return (
+      <div className="kyc-bg">
+        <section className="kyc-empty-card">
+          <h1>We couldn’t load your verification</h1>
+          <p>{loadError}</p>
+          <button className="kyc-primary-btn" type="button" onClick={loadKycStatus}>
+            Try again
+          </button>
+        </section>
+      </div>
+    );
+
   if (kycData && kycData.kycStatus) {
     return (
       <div className="kyc-bg">
         <KYCStatus
           userEmail={email}
+          refreshError={refreshError}
           onResubmit={() => setKycData(null)}
         />
       </div>
     );
   }
-  // Otherwise, show the KYC form
+
   return (
     <KYCForm
       email={email}
       navigate={navigate}
-      onSubmitted={() => {
-        // After submission, re-fetch KYC status to show status card
-        setChecking(true);
-        fetch(`http://localhost:5000/kyc/status/${encodeURIComponent(email)}`)
-          .then(res => res.ok ? res.json() : null)
-          .then(data => {
-            setKycData(data);
-            setChecking(false);
-          })
-          .catch(() => setChecking(false));
-      }}
+      refreshError={refreshError}
+      onSubmitted={loadKycStatus}
     />
   );
 };

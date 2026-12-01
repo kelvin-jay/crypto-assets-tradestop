@@ -5,34 +5,22 @@ import QRCode from 'qrcode';
 import cors from 'cors';
 import path from 'path';
 import fs from 'fs';
-
-const ADMIN_API_KEY = process.env.ADMIN_API_KEY || "your-very-secret-admin-key";
+import KYCSubmission from '../models/KYCSubmission.js';
+import User2FASecret from '../models/User2FASecret.js';
+import { requireAuth } from '../db/middleware/auth.js';
+import { decryptSensitiveValue, encryptSensitiveValue } from '../services/SensitiveFieldService.js';
 
 const router = express.Router();
 
 router.use(cors());
 router.use(express.json());
 
-const KYC_DB = path.join(process.cwd(), 'kyc_db.json');
-
-// Helper to read/write KYC DB
-function readKYC() {
-  if (!fs.existsSync(KYC_DB)) return {};
-  return JSON.parse(fs.readFileSync(KYC_DB, 'utf8'));
-}
-function writeKYC(data) {
-  fs.writeFileSync(KYC_DB, JSON.stringify(data, null, 2));
-}
-
 // File upload setup
 const upload = multer({
   dest: 'uploads/',
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: 5 * 1024 * 1024, files: 2 },
   fileFilter: (req, file, cb) => {
-    if (
-      file.mimetype.startsWith('image/') ||
-      file.mimetype === 'application/pdf'
-    ) {
+    if (file.mimetype.startsWith('image/') || file.mimetype === 'application/pdf') {
       cb(null, true);
     } else {
       cb(new Error('Only images and PDFs are allowed!'));
@@ -40,135 +28,311 @@ const upload = multer({
   },
 });
 
-// For demo, use email as user ID
-let user2FASecrets = {};
-
 // 1. 2FA Setup: Generate secret and QR code
-router.get('/2fa/setup', async (req, res) => {
-  const email = req.query.email;
-  if (!email) return res.status(400).json({ error: "Email required" });
+router.get('/2fa/setup', requireAuth, async (req, res) => {
+  try {
+    const email = req.user.email;
+    const existing = await User2FASecret.findOne({ email }).select('+secretEncrypted').lean();
+    if (existing?.secretEncrypted) return res.json({ enabled: true });
 
-  const secret = speakeasy.generateSecret({ name: 'CryptoApp' });
-  user2FASecrets[email] = secret.base32;
-  const qr = await QRCode.toDataURL(secret.otpauth_url);
-  res.json({ secret: secret.base32, qr });
+    const secret = speakeasy.generateSecret({ name: 'CryptoApp' });
+    await User2FASecret.findOneAndUpdate(
+      { email },
+      { secretEncrypted: encryptSensitiveValue(secret.base32) },
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
+    );
+
+    const qr = await QRCode.toDataURL(secret.otpauth_url);
+    res.json({ secret: secret.base32, qr });
+  } catch (error) {
+    res.status(500).json({ error: error.message || 'Failed to setup 2FA' });
+  }
 });
 
 // 2. 2FA Verify
-router.post('/2fa/verify', (req, res) => {
-  const { token, email } = req.body;
-  if (!email || !user2FASecrets[email]) {
-    return res.status(400).json({ error: "No 2FA secret for this user" });
+router.post('/2fa/verify', requireAuth, async (req, res) => {
+  try {
+    const { token } = req.body;
+    const email = req.user.email;
+
+    const secretDoc = await User2FASecret.findOne({ email }).select('+secretEncrypted').lean();
+    if (!secretDoc?.secretEncrypted) {
+      return res.status(400).json({ error: 'No 2FA secret for this user' });
+    }
+
+    const verified = speakeasy.totp.verify({
+      secret: decryptSensitiveValue(secretDoc.secretEncrypted),
+      encoding: 'base32',
+      token,
+      window: 1,
+    });
+
+    res.json({ verified });
+  } catch (error) {
+    res.status(500).json({ error: error.message || 'Failed to verify 2FA token' });
   }
-  const verified = speakeasy.totp.verify({
-    secret: user2FASecrets[email],
-    encoding: 'base32',
-    token,
-    window: 1,
-  });
-  res.json({ verified });
 });
 
 // 3. KYC Submission (fields + file upload)
 router.post(
   '/kyc/submit',
+  requireAuth,
   upload.fields([
     { name: 'driversLicense', maxCount: 1 },
     { name: 'ssc', maxCount: 1 },
+    { name: 'identityDocument', maxCount: 1 },
+    { name: 'proofOfAddress', maxCount: 1 },
   ]),
-  (req, res) => {
-    const { fullName, email, phone, dob, address, ssn } = req.body;
+  async (req, res) => {
+    try {
+      const { fullName, phone, dob, country, address, identityDocumentType } = req.body;
+      const email = req.user.email;
 
-    const driversLicenseFile = req.files['driversLicense']?.[0]?.path || null;
-    const sscFile = req.files['ssc']?.[0]?.path || null;
+      const existing = await KYCSubmission.findOne({ email });
+      const identityDocument =
+        req.files?.identityDocument?.[0] || req.files?.driversLicense?.[0] || null;
+      const proofOfAddress =
+        req.files?.proofOfAddress?.[0] || req.files?.ssc?.[0] || null;
+      const legalName = String(fullName || '').trim();
+      const phoneNumber = String(phone || '').trim();
+      const residenceCountry = String(country || '').trim();
+      const residentialAddress = String(address || '').trim();
+      const removeUploadedFiles = () => {
+        Object.values(req.files || {})
+          .flat()
+          .forEach((file) => {
+            try {
+              fs.unlinkSync(file.path);
+            } catch (error) {
+              console.error(`Failed to remove invalid KYC upload: ${file.path}`, error);
+            }
+          });
+      };
 
-    const kycDB = readKYC();
-    kycDB[email] = {
-      fullName,
-      email,
-      phone,
-      dob,
-      address,
-      ssn,
-      driversLicenseFile,
-      sscFile,
-      kycStatus: 'pending',
-      kycMessage: '',
-      date: new Date().toISOString(),
-    };
-    writeKYC(kycDB);
+      if (
+        legalName.length < 2 ||
+        legalName.length > 120 ||
+        !/^\+?[\d\s().-]{7,20}$/.test(phoneNumber) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(String(dob || '')) ||
+        residenceCountry.length < 2 ||
+        residenceCountry.length > 100 ||
+        residentialAddress.length < 8 ||
+        residentialAddress.length > 300
+      ) {
+        removeUploadedFiles();
+        return res.status(400).json({ error: 'Complete all required identity and residence fields.' });
+      }
 
-    res.json({ success: true, message: 'KYC submitted!', kyc: kycDB[email] });
+      const dateOfBirth = new Date(`${String(dob).trim()}T00:00:00.000Z`);
+      const adultCutoff = new Date();
+      adultCutoff.setUTCFullYear(adultCutoff.getUTCFullYear() - 18);
+      if (Number.isNaN(dateOfBirth.getTime()) || dateOfBirth > adultCutoff) {
+        removeUploadedFiles();
+        return res.status(400).json({ error: 'Applicants must be at least 18 years old.' });
+      }
+
+      if (!['passport', 'national_id', 'drivers_license'].includes(identityDocumentType)) {
+        removeUploadedFiles();
+        return res.status(400).json({ error: 'Select a supported identity document type.' });
+      }
+
+      const identityDocumentFile = identityDocument?.path || null;
+      const proofOfAddressFile = proofOfAddress?.path || null;
+      const hasCurrentProofOfAddress =
+        existing?.documentWorkflowVersion >= 2 && existing?.sscFile;
+      if (
+        !(identityDocumentFile || existing?.driversLicenseFile) ||
+        !(proofOfAddressFile || hasCurrentProofOfAddress)
+      ) {
+        removeUploadedFiles();
+        return res.status(400).json({ error: 'Upload an identity document and proof of address.' });
+      }
+
+      if (existing) {
+        // If a user resubmits KYC, remove replaced files from disk.
+        ['driversLicenseFile', 'sscFile'].forEach((field) => {
+          const oldPath = existing[field];
+          const newPath =
+            field === 'driversLicenseFile' ? identityDocumentFile : proofOfAddressFile;
+          if (oldPath && newPath && oldPath !== newPath) {
+            const absolutePath = path.join(process.cwd(), oldPath);
+            if (fs.existsSync(absolutePath)) {
+              try {
+                fs.unlinkSync(absolutePath);
+              } catch (err) {
+                console.error(`Failed to delete file: ${absolutePath}`, err);
+              }
+            }
+          }
+        });
+      }
+
+      const kycDoc = existing || new KYCSubmission({ email });
+      kycDoc.fullName = legalName;
+      kycDoc.phone = phoneNumber;
+      kycDoc.dob = String(dob).trim();
+      kycDoc.country = residenceCountry;
+      kycDoc.address = residentialAddress;
+      kycDoc.identityDocumentType = identityDocumentType;
+      kycDoc.documentWorkflowVersion = 2;
+      kycDoc.driversLicenseFile = identityDocumentFile || kycDoc.driversLicenseFile;
+      kycDoc.sscFile = proofOfAddressFile || kycDoc.sscFile;
+      kycDoc.kycStatus = 'pending';
+      kycDoc.kycMessage = '';
+      kycDoc.date = new Date().toISOString();
+      await kycDoc.save();
+      await KYCSubmission.collection.updateOne({ _id: kycDoc._id }, { $unset: { ssn: '' } });
+
+      res.json({
+        success: true,
+        message: 'KYC submitted!',
+        kyc: { id: String(kycDoc._id), email: kycDoc.email, kycStatus: kycDoc.kycStatus },
+      });
+    } catch (error) {
+      res.status(500).json({ error: error.message || 'Failed to submit KYC' });
+    }
   }
 );
 
 // 4. Get KYC status for a user
-router.get('/kyc/status/:email', (req, res) => {
-  const kycDB = readKYC();
-  const user = kycDB[req.params.email];
-  if (!user) return res.status(404).json({ error: 'Not found' });
-  res.json(user);
+router.get('/kyc/status/:email', requireAuth, async (req, res) => {
+  try {
+    const email = String(req.params.email || '')
+      .toLowerCase()
+      .trim();
+    if (email !== req.user.email)
+      return res.status(403).json({ error: 'You may only access your own KYC status.' });
+    const record = await KYCSubmission.findOne({ email })
+      .select(
+        'fullName email phone dob country address identityDocumentType documentWorkflowVersion kycStatus kycMessage date driversLicenseFile sscFile'
+      )
+      .lean();
+    if (!record) {
+      if (!['verified', 'rejected'].includes(req.user.kycStatus)) {
+        return res.status(404).json({ error: 'Not found' });
+      }
+
+      return res.json({
+        fullName: req.user.name,
+        email: req.user.email,
+        kycStatus: req.user.kycStatus,
+        kycMessage:
+          req.user.kycStatus === 'rejected'
+            ? 'Your previous application is no longer available. Submit updated documents to request a new review.'
+            : '',
+        date: req.user.kycUpdatedAt,
+        archived: true,
+        hasIdentityDocument: false,
+        hasSecondaryDocument: false,
+      });
+    }
+    return res.json({
+      fullName: record.fullName,
+      email: record.email,
+      phone: record.phone,
+      dob: record.dob,
+      country: record.country,
+      address: record.address,
+      identityDocumentType: record.identityDocumentType,
+      documentWorkflowVersion: record.documentWorkflowVersion,
+      kycStatus: record.kycStatus,
+      kycMessage: record.kycMessage,
+      date: record.date,
+      hasIdentityDocument: Boolean(record.driversLicenseFile),
+      hasSecondaryDocument: Boolean(record.sscFile),
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message || 'Failed to fetch KYC status' });
+  }
 });
 
 // --- ADMIN ROUTES WITH SECURITY ---
 function requireAdminKey(req, res, next) {
-  const key = req.headers['x-admin-key'];
-  if (key !== ADMIN_API_KEY) {
-    return res.status(403).json({ error: "Forbidden: Invalid admin key" });
-  }
-  next();
+  return res
+    .status(410)
+    .json({ error: 'This legacy admin route is disabled. Use the authenticated admin API.' });
 }
 
 // 5. Admin: Get all KYC submissions
-router.get('/admin/kyc/all', requireAdminKey, (req, res) => {
-  const kycDB = readKYC();
-  res.json(kycDB);
+router.get('/admin/kyc/all', requireAdminKey, async (_req, res) => {
+  try {
+    const docs = await KYCSubmission.find({}).lean();
+    const byEmail = docs.reduce((acc, doc) => {
+      acc[doc.email] = doc;
+      return acc;
+    }, {});
+    res.json(byEmail);
+  } catch (error) {
+    res.status(500).json({ error: error.message || 'Failed to fetch KYC submissions' });
+  }
 });
 
 // 6. Admin: Verify or reject KYC
-router.post('/admin/kyc/verify', requireAdminKey, (req, res) => {
-  const { email, status, message } = req.body;
-  const kycDB = readKYC();
-  if (!kycDB[email]) return res.status(404).json({ error: 'Not found' });
-  kycDB[email].kycStatus = status;
-  kycDB[email].kycMessage = message || '';
-  writeKYC(kycDB);
-  res.json({ success: true, kyc: kycDB[email] });
+router.post('/admin/kyc/verify', requireAdminKey, async (req, res) => {
+  try {
+    const { status, message } = req.body;
+    const email = String(req.body?.email || '')
+      .toLowerCase()
+      .trim();
+    const kyc = await KYCSubmission.findOne({ email });
+    if (!kyc) return res.status(404).json({ error: 'Not found' });
+
+    kyc.kycStatus = status;
+    kyc.kycMessage = message || '';
+    await kyc.save();
+
+    res.json({ success: true, kyc: kyc.toObject() });
+  } catch (error) {
+    res.status(500).json({ error: error.message || 'Failed to update KYC status' });
+  }
 });
 
 // 7. Admin: Add or update admin note
-router.post('/admin/kyc/note', requireAdminKey, (req, res) => {
-  const { email, note } = req.body;
-  const kycDB = readKYC();
-  if (!kycDB[email]) return res.status(404).json({ error: 'Not found' });
-  kycDB[email].adminNote = note;
-  writeKYC(kycDB);
-  res.json({ success: true, kyc: kycDB[email] });
+router.post('/admin/kyc/note', requireAdminKey, async (req, res) => {
+  try {
+    const { note } = req.body;
+    const email = String(req.body?.email || '')
+      .toLowerCase()
+      .trim();
+    const kyc = await KYCSubmission.findOne({ email });
+    if (!kyc) return res.status(404).json({ error: 'Not found' });
+
+    kyc.adminNote = note || '';
+    await kyc.save();
+
+    res.json({ success: true, kyc: kyc.toObject() });
+  } catch (error) {
+    res.status(500).json({ error: error.message || 'Failed to save admin note' });
+  }
 });
 
 // 8. Admin: Delete KYC record + files
-router.post('/admin/kyc/delete', requireAdminKey, (req, res) => {
-  const { email } = req.body;
-  const kycDB = readKYC();
-  const record = kycDB[email];
-  if (!record) return res.status(404).json({ error: 'Not found' });
+router.post('/admin/kyc/delete', requireAdminKey, async (req, res) => {
+  try {
+    const email = String(req.body?.email || '')
+      .toLowerCase()
+      .trim();
+    const record = await KYCSubmission.findOne({ email }).lean();
+    if (!record) return res.status(404).json({ error: 'Not found' });
 
-  ['driversLicenseFile', 'sscFile'].forEach((field) => {
-    if (record[field]) {
-      const filePath = path.join(process.cwd(), record[field]);
-      if (fs.existsSync(filePath)) {
-        try {
-          fs.unlinkSync(filePath);
-        } catch (err) {
-          console.error(`Failed to delete file: ${filePath}`, err);
+    ['driversLicenseFile', 'sscFile'].forEach((field) => {
+      if (record[field]) {
+        const filePath = path.join(process.cwd(), record[field]);
+        if (fs.existsSync(filePath)) {
+          try {
+            fs.unlinkSync(filePath);
+          } catch (err) {
+            console.error(`Failed to delete file: ${filePath}`, err);
+          }
         }
       }
-    }
-  });
+    });
 
-  delete kycDB[email];
-  writeKYC(kycDB);
-  res.json({ success: true });
+    await KYCSubmission.deleteOne({ email });
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message || 'Failed to delete KYC submission' });
+  }
 });
 
 export default router;

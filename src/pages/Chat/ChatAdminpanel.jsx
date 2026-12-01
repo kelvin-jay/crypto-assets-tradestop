@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { db } from './firebase';
+import { db } from './appStorage';
 import './ChatAdminpanel.css';
-import { getAuth, sendPasswordResetEmail } from "firebase/auth";
 
 function formatTime(ts) {
   if (!ts) return '';
@@ -9,14 +8,14 @@ function formatTime(ts) {
   return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-const getInitials = (isAdmin, uid) => isAdmin ? "A" : (uid ? uid.slice(-2).toUpperCase() : "U");
+const getInitials = (isAdmin, uid) => (isAdmin ? 'A' : uid ? uid.slice(-2).toUpperCase() : 'U');
 
 const quickReplies = [
-  "Hello! How can I help you today?",
-  "Please provide more details.",
-  "Your request is being processed.",
-  "Thank you for reaching out.",
-  "Is there anything else I can assist with?"
+  'Hello! How can I help you today?',
+  'Please provide more details.',
+  'Your request is being processed.',
+  'Thank you for reaching out.',
+  'Is there anything else I can assist with?',
 ];
 
 const ChatAdminpanel = () => {
@@ -44,7 +43,9 @@ const ChatAdminpanel = () => {
   const isMounted = useRef(true);
   useEffect(() => {
     isMounted.current = true;
-    return () => { isMounted.current = false; };
+    return () => {
+      isMounted.current = false;
+    };
   }, []);
 
   // Helper for safe status update
@@ -65,12 +66,12 @@ const ChatAdminpanel = () => {
     }
   };
 
-  // Function to save announcement to Firebase
+  // Save the announcement through the Mongo-backed data adapter.
   const handleSaveAnnouncement = () => {
     if (!announcement.trim()) return;
     db.ref('global_announcement').set({
       text: announcement,
-      timestamp: Date.now()
+      timestamp: Date.now(),
     });
     setAnnouncement('');
     safeSetAnnouncementStatus('Announcement sent!');
@@ -98,7 +99,7 @@ const ChatAdminpanel = () => {
   }, [selectedUser]);
 
   const handleProfileChange = (field, value) => {
-    setEditProfile(prev => ({ ...prev, [field]: value }));
+    setEditProfile((prev) => ({ ...prev, [field]: value }));
   };
   const handleSaveProfile = () => {
     db.ref(`users/${selectedUser}`).update(editProfile);
@@ -112,7 +113,7 @@ const ChatAdminpanel = () => {
     if (!selectedUser) return;
     const typingRef = db.ref(`support_chat/${selectedUser}/userTyping`);
     typingRef.on('value', (snapshot) => {
-      setUserTyping(prev => ({ ...prev, [selectedUser]: !!snapshot.val() }));
+      setUserTyping((prev) => ({ ...prev, [selectedUser]: !!snapshot.val() }));
     });
     return () => typingRef.off();
   }, [selectedUser]);
@@ -123,10 +124,11 @@ const ChatAdminpanel = () => {
     ref.on('value', (snapshot) => {
       const chats = snapshot.val() || {};
       const counts = {};
-      Object.keys(chats).forEach(uid => {
-        const msgs = Object.values(chats[uid] || {})
-          .filter(msg => typeof msg === 'object' && typeof msg.text === 'string');
-        counts[uid] = msgs.filter(msg => msg.isAdmin !== true && !msg.readByAdmin).length;
+      Object.keys(chats).forEach((uid) => {
+        const msgs = Object.values(chats[uid] || {}).filter(
+          (msg) => typeof msg === 'object' && typeof msg.text === 'string'
+        );
+        counts[uid] = msgs.filter((msg) => msg.isAdmin !== true && !msg.readByAdmin).length;
       });
       setUnreadCounts(counts);
     });
@@ -173,7 +175,7 @@ const ChatAdminpanel = () => {
     e.preventDefault();
     if (!adminMessage.trim() || !selectedUser) return;
     if (blockedUsers[selectedUser]) {
-      alert("User is blocked.");
+      alert('User is blocked.');
       return;
     }
     const messagesRef = db.ref(`support_chat/${selectedUser}`);
@@ -190,17 +192,18 @@ const ChatAdminpanel = () => {
   const getEscalationCount = (uid) => {
     const chats = userChats[uid];
     if (!chats) return 0;
-    return Object.values(chats).filter(msg => msg && typeof msg === 'object' && msg.escalate).length;
+    return Object.values(chats).filter((msg) => msg && typeof msg === 'object' && msg.escalate)
+      .length;
   };
 
   // Export chat as text
   const handleExportChat = () => {
     if (!selectedUser || !userChats[selectedUser]) return;
     const lines = Object.values(userChats[selectedUser])
-      .filter(msg => typeof msg === 'object' && typeof msg.text === 'string')
+      .filter((msg) => typeof msg === 'object' && typeof msg.text === 'string')
       .sort((a, b) => a.timestamp - b.timestamp)
-      .map(msg =>
-        `[${formatTime(msg.timestamp)}] ${msg.isAdmin ? 'Admin' : 'User'}: ${msg.text}`
+      .map(
+        (msg) => `[${formatTime(msg.timestamp)}] ${msg.isAdmin ? 'Admin' : 'User'}: ${msg.text}`
       );
     const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
@@ -240,7 +243,13 @@ const ChatAdminpanel = () => {
   useEffect(() => {
     if (!selectedUser || !userChats[selectedUser]) return;
     Object.entries(userChats[selectedUser]).forEach(([key, msg]) => {
-      if (msg && typeof msg === 'object' && !msg.isAdmin && !msg.readByAdmin && typeof msg.text === 'string') {
+      if (
+        msg &&
+        typeof msg === 'object' &&
+        !msg.isAdmin &&
+        !msg.readByAdmin &&
+        typeof msg.text === 'string'
+      ) {
         db.ref(`support_chat/${selectedUser}/${key}/readByAdmin`).set(true);
       }
     });
@@ -250,7 +259,7 @@ const ChatAdminpanel = () => {
   useEffect(() => {
     if (!selectedUser || !userChats[selectedUser]) return;
     const lastMsg = Object.values(userChats[selectedUser])
-      .filter(msg => typeof msg === 'object' && typeof msg.text === 'string')
+      .filter((msg) => typeof msg === 'object' && typeof msg.text === 'string')
       .sort((a, b) => b.timestamp - a.timestamp)[0];
     if (lastMsg && !lastMsg.isAdmin && !lastMsg.readByAdmin && audioRef.current) {
       audioRef.current.play();
@@ -258,8 +267,9 @@ const ChatAdminpanel = () => {
   }, [userChats, selectedUser]);
 
   // Filter users by search
-  const filteredUserIds = Object.keys(userChats)
-    .filter(uid => typeof uid === 'string' && uid.toLowerCase().includes(search.toLowerCase()));
+  const filteredUserIds = Object.keys(userChats).filter(
+    (uid) => typeof uid === 'string' && uid.toLowerCase().includes(search.toLowerCase())
+  );
 
   return (
     <>
@@ -278,32 +288,46 @@ const ChatAdminpanel = () => {
             type="text"
             placeholder="Search users..."
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={(e) => setSearch(e.target.value)}
             className="sidebar-search"
           />
           <div className="sidebar-stats">
-            <div><b>Total Users:</b> {Object.keys(userChats).length}</div>
-            <div><b>Active Chats:</b> {Object.values(userChats).filter(chat => chat && Object.keys(chat).length > 0).length}</div>
-            <div><b>Blocked Users:</b> {Object.keys(blockedUsers).length}</div>
+            <div>
+              <b>Total Users:</b> {Object.keys(userChats).length}
+            </div>
+            <div>
+              <b>Active Chats:</b>{' '}
+              {
+                Object.values(userChats).filter((chat) => chat && Object.keys(chat).length > 0)
+                  .length
+              }
+            </div>
+            <div>
+              <b>Blocked Users:</b> {Object.keys(blockedUsers).length}
+            </div>
           </div>
           <div className="sidebar-announcement">
             <h3>Global Announcement</h3>
             <textarea
               value={announcement}
-              onChange={e => setAnnouncement(e.target.value)}
+              onChange={(e) => setAnnouncement(e.target.value)}
               placeholder="Type announcement to show all users..."
               className="announcement-textarea"
             />
-            <button onClick={handleSaveAnnouncement} className="announcement-btn">Send Announcement</button>
-            {announcementStatus && <span className="announcement-status">{announcementStatus}</span>}
+            <button onClick={handleSaveAnnouncement} className="announcement-btn">
+              Send Announcement
+            </button>
+            {announcementStatus && (
+              <span className="announcement-status">{announcementStatus}</span>
+            )}
           </div>
           <ul className="sidebar-userlist">
             {filteredUserIds.length === 0 ? (
               <li className="sidebar-userlist-empty">No users yet.</li>
             ) : (
               filteredUserIds
-                .filter(uid => typeof uid === 'string')
-                .map(uid => {
+                .filter((uid) => typeof uid === 'string')
+                .map((uid) => {
                   const escalationCount = getEscalationCount(uid);
                   return (
                     <li key={uid}>
@@ -314,7 +338,9 @@ const ChatAdminpanel = () => {
                         <span className="userlist-avatar">{getInitials(false, uid)}</span>
                         <span className="userlist-uid">{uid}</span>
                         {userTyping[uid] && <span className="userlist-typing">typing...</span>}
-                        {unreadCounts[uid] > 0 && <span className="userlist-unread">{unreadCounts[uid]}</span>}
+                        {unreadCounts[uid] > 0 && (
+                          <span className="userlist-unread">{unreadCounts[uid]}</span>
+                        )}
                         {blockedUsers[uid] && <span className="userlist-blocked">Blocked</span>}
                       </button>
                     </li>
@@ -332,12 +358,20 @@ const ChatAdminpanel = () => {
                   Chat with <span className="chat-header-uid">{selectedUser}</span>
                 </h3>
                 <div>
-                  <button onClick={() => setShowUserInfo(true)} className="chat-header-btn">User Info</button>
-                  <button onClick={handleExportChat} className="chat-header-btn export">Export</button>
+                  <button onClick={() => setShowUserInfo(true)} className="chat-header-btn">
+                    User Info
+                  </button>
+                  <button onClick={handleExportChat} className="chat-header-btn export">
+                    Export
+                  </button>
                   {blockedUsers[selectedUser] ? (
-                    <button onClick={handleUnblockUser} className="chat-header-btn unblock">Unblock</button>
+                    <button onClick={handleUnblockUser} className="chat-header-btn unblock">
+                      Unblock
+                    </button>
                   ) : (
-                    <button onClick={handleBlockUser} className="chat-header-btn block">Block</button>
+                    <button onClick={handleBlockUser} className="chat-header-btn block">
+                      Block
+                    </button>
                   )}
                 </div>
               </div>
@@ -374,11 +408,13 @@ const ChatAdminpanel = () => {
               <div className="admin-notes-label">Admin Notes:</div>
               <textarea
                 value={noteInput}
-                onChange={e => setNoteInput(e.target.value)}
+                onChange={(e) => setNoteInput(e.target.value)}
                 placeholder="Add a note for this user..."
                 className="admin-notes-textarea"
               />
-              <button onClick={handleSaveNote} className="admin-notes-btn">Save Note</button>
+              <button onClick={handleSaveNote} className="admin-notes-btn">
+                Save Note
+              </button>
               {adminNotes[selectedUser] && (
                 <div className="admin-notes-saved">
                   <b>Saved:</b> {adminNotes[selectedUser]}
@@ -390,32 +426,45 @@ const ChatAdminpanel = () => {
           {selectedUser && (
             <div className="quick-replies">
               {quickReplies.map((reply, idx) => (
-                <button key={idx} type="button" onClick={() => setAdminMessage(reply)} className="quick-reply-btn">{reply}</button>
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setAdminMessage(reply)}
+                  className="quick-reply-btn"
+                >
+                  {reply}
+                </button>
               ))}
             </div>
           )}
           <div className={`chat-messages ${theme}`}>
             {selectedUser && userChats[selectedUser] ? (
               Object.entries(userChats[selectedUser])
-                .filter(([key, msg]) =>
-                  typeof msg === 'object' &&
-                  msg !== null &&
-                  typeof msg.text === 'string'
+                .filter(
+                  ([key, msg]) =>
+                    typeof msg === 'object' && msg !== null && typeof msg.text === 'string'
                 )
                 .sort((a, b) => a[1].timestamp - b[1].timestamp)
                 .map(([msgKey, msg], idx) => (
                   <div key={msgKey} className={`chat-message-row${msg.isAdmin ? ' admin' : ''}`}>
-                    <div className={`chat-avatar${msg.isAdmin ? ' admin' : ''}`}>{getInitials(msg.isAdmin, selectedUser)}</div>
-                    <div className={`chat-bubble${msg.escalate ? ' escalate' : ''}${msg.isAdmin ? ' admin' : ''}`}>
-                      <div className="chat-bubble-label">{msg.isAdmin ? "Admin" : "User"}</div>
+                    <div className={`chat-avatar${msg.isAdmin ? ' admin' : ''}`}>
+                      {getInitials(msg.isAdmin, selectedUser)}
+                    </div>
+                    <div
+                      className={`chat-bubble${msg.escalate ? ' escalate' : ''}${msg.isAdmin ? ' admin' : ''}`}
+                    >
+                      <div className="chat-bubble-label">{msg.isAdmin ? 'Admin' : 'User'}</div>
                       <div className="chat-bubble-text">{msg.text}</div>
                       <div className="chat-bubble-time">{formatTime(msg.timestamp)}</div>
                       {msg.escalate && (
-                        <div className="chat-bubble-escalated">
-                          Escalated to human support
-                        </div>
+                        <div className="chat-bubble-escalated">Escalated to human support</div>
                       )}
-                      <button onClick={() => handleDeleteMessage(msgKey)} className="chat-bubble-delete">Delete</button>
+                      <button
+                        onClick={() => handleDeleteMessage(msgKey)}
+                        className="chat-bubble-delete"
+                      >
+                        Delete
+                      </button>
                     </div>
                   </div>
                 ))
@@ -432,7 +481,9 @@ const ChatAdminpanel = () => {
                 placeholder="Type a reply..."
                 className="chat-reply-input"
               />
-              <button type="submit" className="chat-reply-btn">Send</button>
+              <button type="submit" className="chat-reply-btn">
+                Send
+              </button>
             </form>
           )}
         </div>
@@ -441,23 +492,39 @@ const ChatAdminpanel = () => {
       {showUserInfo && selectedUser && (
         <div className="user-info-popup-bg">
           <div className={`user-info-popup ${theme}`}>
-            <button onClick={() => setShowUserInfo(false)} className="user-info-close">Close</button>
+            <button onClick={() => setShowUserInfo(false)} className="user-info-close">
+              Close
+            </button>
             <h2>User Info</h2>
-            <div><b>User ID:</b> {selectedUser}</div>
-            <div><b>Name:</b> {userProfiles[selectedUser]?.name || "N/A"}</div>
-            <div><b>Email:</b> {userProfiles[selectedUser]?.email || "N/A"}</div>
-            <div><b>KYC Status:</b> {userProfiles[selectedUser]?.kycStatus || "N/A"}</div>
-            <div><b>Role:</b> {userProfiles[selectedUser]?.role || "N/A"}</div>
-            <div><b>Blocked:</b> {blockedUsers[selectedUser] ? "Yes" : "No"}</div>
-            <div><b>Admin Notes:</b> {adminNotes[selectedUser] || "None"}</div>
+            <div>
+              <b>User ID:</b> {selectedUser}
+            </div>
+            <div>
+              <b>Name:</b> {userProfiles[selectedUser]?.name || 'N/A'}
+            </div>
+            <div>
+              <b>Email:</b> {userProfiles[selectedUser]?.email || 'N/A'}
+            </div>
+            <div>
+              <b>KYC Status:</b> {userProfiles[selectedUser]?.kycStatus || 'N/A'}
+            </div>
+            <div>
+              <b>Role:</b> {userProfiles[selectedUser]?.role || 'N/A'}
+            </div>
+            <div>
+              <b>Blocked:</b> {blockedUsers[selectedUser] ? 'Yes' : 'No'}
+            </div>
+            <div>
+              <b>Admin Notes:</b> {adminNotes[selectedUser] || 'None'}
+            </div>
             {!editingProfile ? (
               <button
                 onClick={() => {
                   setEditProfile({
-                    name: userProfiles[selectedUser]?.name ?? "",
-                    email: userProfiles[selectedUser]?.email ?? "",
-                    kycStatus: userProfiles[selectedUser]?.kycStatus ?? "",
-                    role: userProfiles[selectedUser]?.role ?? ""
+                    name: userProfiles[selectedUser]?.name ?? '',
+                    email: userProfiles[selectedUser]?.email ?? '',
+                    kycStatus: userProfiles[selectedUser]?.kycStatus ?? '',
+                    role: userProfiles[selectedUser]?.role ?? '',
                   });
                   setEditingProfile(true);
                 }}
@@ -467,7 +534,7 @@ const ChatAdminpanel = () => {
               </button>
             ) : (
               <form
-                onSubmit={e => {
+                onSubmit={(e) => {
                   e.preventDefault();
                   db.ref(`users/${selectedUser}`).update(editProfile);
                   setEditingProfile(false);
@@ -479,31 +546,35 @@ const ChatAdminpanel = () => {
                   <label>Name:</label>
                   <input
                     value={editProfile.name}
-                    onChange={e => setEditProfile(prev => ({ ...prev, name: e.target.value }))}
+                    onChange={(e) => setEditProfile((prev) => ({ ...prev, name: e.target.value }))}
                   />
                 </div>
                 <div>
                   <label>Email:</label>
                   <input
                     value={editProfile.email}
-                    onChange={e => setEditProfile(prev => ({ ...prev, email: e.target.value }))}
+                    onChange={(e) => setEditProfile((prev) => ({ ...prev, email: e.target.value }))}
                   />
                 </div>
                 <div>
                   <label>KYC Status:</label>
                   <input
                     value={editProfile.kycStatus}
-                    onChange={e => setEditProfile(prev => ({ ...prev, kycStatus: e.target.value }))}
+                    onChange={(e) =>
+                      setEditProfile((prev) => ({ ...prev, kycStatus: e.target.value }))
+                    }
                   />
                 </div>
                 <div>
                   <label>Role:</label>
                   <input
                     value={editProfile.role}
-                    onChange={e => setEditProfile(prev => ({ ...prev, role: e.target.value }))}
+                    onChange={(e) => setEditProfile((prev) => ({ ...prev, role: e.target.value }))}
                   />
                 </div>
-                <button type="submit" className="user-info-save">Save Profile</button>
+                <button type="submit" className="user-info-save">
+                  Save Profile
+                </button>
                 <div className="user-info-actions">
                   <button
                     type="button"
@@ -526,7 +597,9 @@ const ChatAdminpanel = () => {
                       try {
                         const auth = getAuth();
                         await sendPasswordResetEmail(auth, email);
-                        safeSetProfileStatus('Password reset email sent!');
+                        safeSetProfileStatus(
+                          'Password reset request submitted. Complete reset via admin/support workflow.'
+                        );
                       } catch (err) {
                         safeSetProfileStatus('Failed to send reset email.');
                       }
@@ -536,19 +609,11 @@ const ChatAdminpanel = () => {
                     Reset Password
                   </button>
                   {blockedUsers[selectedUser] ? (
-                    <button
-                      type="button"
-                      onClick={handleUnblockUser}
-                      className="user-info-unblock"
-                    >
+                    <button type="button" onClick={handleUnblockUser} className="user-info-unblock">
                       Unblock User
                     </button>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={handleBlockUser}
-                      className="user-info-block"
-                    >
+                    <button type="button" onClick={handleBlockUser} className="user-info-block">
                       Block User
                     </button>
                   )}
@@ -563,7 +628,11 @@ const ChatAdminpanel = () => {
                 <button
                   type="button"
                   onClick={async () => {
-                    if (window.confirm("Are you sure you want to delete this user? This cannot be undone.")) {
+                    if (
+                      window.confirm(
+                        'Are you sure you want to delete this user? This cannot be undone.'
+                      )
+                    ) {
                       await db.ref(`users/${selectedUser}`).remove();
                       await db.ref(`support_chat/${selectedUser}`).remove();
                       await db.ref(`admin_notes/${selectedUser}`).remove();
@@ -578,9 +647,7 @@ const ChatAdminpanel = () => {
                 </button>
               </form>
             )}
-            {profileStatus && (
-              <div className="user-info-status">{profileStatus}</div>
-            )}
+            {profileStatus && <div className="user-info-status">{profileStatus}</div>}
           </div>
         </div>
       )}

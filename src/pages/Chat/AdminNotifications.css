@@ -1,0 +1,80 @@
+.admin-notifications {
+  color: #20343b;
+  max-width: 760px;
+  padding: 4px 8px 24px;
+}
+
+.admin-notifications h2 {
+  color: #122b36;
+  margin: 0 0 18px;
+}
+
+.admin-notifications-eyebrow {
+  color: #18745f;
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin: 0 0 4px;
+  text-transform: uppercase;
+}
+
+.admin-notifications form {
+  background: #fff;
+  border: 1px solid #dbe4e4;
+  border-radius: 5px;
+  display: grid;
+  gap: 13px;
+  padding: 18px;
+}
+
+.admin-notifications label {
+  color: #62747b;
+  display: grid;
+  font-size: 0.85rem;
+  gap: 6px;
+}
+
+.admin-notifications input,
+.admin-notifications textarea,
+.admin-notifications select {
+  background: #fff;
+  border: 1px solid #cbd8da;
+  border-radius: 4px;
+  color: #20343b;
+  font: inherit;
+  min-height: 40px;
+  padding: 9px 10px;
+  resize: vertical;
+}
+
+.admin-notifications button {
+  background: #146b58;
+  border: 0;
+  border-radius: 4px;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+  justify-self: start;
+  padding: 10px 15px;
+}
+
+.admin-notifications button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.admin-notifications-success {
+  color: #176848;
+}
+.admin-notifications-error {
+  color: #9b382a;
+}
+
+@media (max-width: 520px) {
+  .admin-notifications {
+    padding: 0 0 18px;
+  }
+  .admin-notifications form {
+    padding: 13px;
+  }
+}

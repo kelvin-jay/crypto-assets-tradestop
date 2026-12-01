@@ -1,0 +1,176 @@
+.admin-finance {
+  color: #20343b;
+  display: grid;
+  gap: 15px;
+  padding: 4px 8px 24px;
+}
+
+.admin-finance-heading,
+.admin-finance-pagination {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.admin-finance-heading h2 {
+  color: #122b36;
+  margin: 0;
+}
+
+.admin-finance-eyebrow {
+  color: #18745f;
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin: 0 0 4px;
+  text-transform: uppercase;
+}
+
+.admin-finance button {
+  background: #146b58;
+  border: 0;
+  border-radius: 4px;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  padding: 8px 10px;
+}
+
+.admin-finance button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.admin-finance button.danger {
+  background: #a53b31;
+}
+
+.admin-finance button.secondary {
+  background: #fff;
+  border: 1px solid #bfd0d1;
+  color: #32515a;
+}
+
+.admin-finance-filter {
+  background: #fff;
+  border: 1px solid #cbd8da;
+  border-radius: 4px;
+  color: #20343b;
+  font: inherit;
+  min-height: 40px;
+  padding: 8px 10px;
+  width: min(100%, 280px);
+}
+
+.admin-finance-table-wrap {
+  background: #fff;
+  border: 1px solid #dbe4e4;
+  border-radius: 5px;
+  overflow-x: auto;
+}
+
+.admin-finance-table-wrap table {
+  border-collapse: collapse;
+  min-width: 900px;
+  text-align: left;
+  width: 100%;
+}
+
+.admin-finance-table-wrap th,
+.admin-finance-table-wrap td {
+  border-bottom: 1px solid #e8eeee;
+  padding: 10px 11px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.admin-finance-table-wrap th {
+  color: #667981;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+}
+
+.admin-finance-table-wrap td {
+  font-size: 0.86rem;
+}
+
+.admin-finance-table-wrap td:first-child strong,
+.admin-finance-table-wrap td:first-child span {
+  display: block;
+}
+
+.admin-finance-table-wrap td:first-child span,
+.admin-finance-table-wrap td:nth-child(5) span {
+  color: #667981;
+  margin-top: 3px;
+}
+
+.finance-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.finance-status {
+  background: #edf2f2;
+  border-radius: 3px;
+  display: inline-block;
+  padding: 4px 7px;
+  text-transform: capitalize;
+}
+
+.finance-status.approved,
+.finance-status.verified {
+  background: #e9f4ef;
+  color: #196c4b;
+}
+
+.finance-status.pending,
+.finance-status.authorization_required,
+.finance-status.processing {
+  background: #fff5df;
+  color: #845600;
+}
+
+.finance-status.rejected,
+.finance-status.declined,
+.finance-status.cancelled {
+  background: #fff0ed;
+  color: #9b382a;
+}
+
+.admin-finance-message {
+  color: #176848;
+  font-weight: 600;
+  margin: 0;
+}
+
+.admin-finance-error {
+  background: #fff2f0;
+  border: 1px solid #e6aaa3;
+  border-radius: 4px;
+  color: #8d2f26;
+  padding: 11px 13px;
+}
+
+.admin-finance-empty {
+  color: #65777d !important;
+  padding: 26px !important;
+  text-align: center;
+}
+
+.admin-finance-pagination {
+  color: #65777d;
+}
+
+.admin-finance-pagination div {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .admin-finance {
+    padding: 0 0 18px;
+  }
+}

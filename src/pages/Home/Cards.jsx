@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react'
+import { Link } from 'react-router-dom';
 import './Cards.css'
 import cryptoasset_minimum_deposit from '../../assets/cryptoasset_minimum_deposit.png'
 import cryptoassetradestop from '../../assets/cryptoassetradestop.png'
@@ -18,7 +19,7 @@ const Cards = () => {
       <p data-aos="fade-up" data-aos-delay="100">
         Stay on top of our news, product and technology updates, events, partnerships, and more.
       </p>
-      <a href="#" className="read-more" data-aos="zoom-in" data-aos-delay="200">Read More Article</a>
+      <Link to="/Market" className="read-more" data-aos="zoom-in" data-aos-delay="200">Explore Markets</Link>
       <div className="cards">
         <div className="card" data-aos="fade-right" data-aos-delay="100">
           <img src={cryptoasset_minimum_deposit} alt="Minimum Deposit" />

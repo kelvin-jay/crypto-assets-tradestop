@@ -1,0 +1,183 @@
+.funds-withdrawal-page {
+  background: linear-gradient(135deg, #f2f8f5, #f6f8f6 52%, #edf3f1);
+  color: #243940;
+  min-height: 100vh;
+  padding: 26px max(18px, calc((100vw - 1020px) / 2)) 48px;
+}
+
+.funds-withdrawal-page header {
+  align-items: center;
+  display: flex;
+  gap: 20px;
+  margin-bottom: 22px;
+}
+.funds-withdrawal-page header button,
+.funds-withdrawal-page button {
+  background: #146b58;
+  border: 0;
+  border-radius: 4px;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+  padding: 9px 12px;
+}
+.funds-withdrawal-page header div p {
+  color: #18745f;
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin: 0 0 4px;
+  text-transform: uppercase;
+}
+.funds-withdrawal-page h1 {
+  color: #122b36;
+  font-size: 1.8rem;
+  margin: 0;
+}
+.funds-withdrawal-form-section,
+.funds-withdrawal-history {
+  background: #fff;
+  border: 1px solid #dbe4e4;
+  border-radius: 5px;
+  margin-top: 16px;
+  padding: 18px;
+}
+.funds-withdrawal-form-section form {
+  display: grid;
+  gap: 13px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.funds-withdrawal-form-section label,
+.funds-withdrawal-auth label {
+  color: #61727a;
+  display: grid;
+  font-size: 0.84rem;
+  gap: 5px;
+}
+.funds-withdrawal-form-section input,
+.funds-withdrawal-form-section select,
+.funds-withdrawal-auth input {
+  background: #fff;
+  border: 1px solid #cbd8da;
+  border-radius: 4px;
+  color: #20343b;
+  font: inherit;
+  min-height: 40px;
+  padding: 8px 10px;
+}
+.funds-withdrawal-balance {
+  align-content: center;
+  background: #e9f4ef;
+  border-radius: 4px;
+  display: grid;
+  gap: 3px;
+  padding: 8px 12px;
+}
+.funds-withdrawal-balance span {
+  color: #507267;
+  font-size: 0.82rem;
+}
+.funds-withdrawal-balance strong {
+  color: #145b45;
+}
+.funds-withdrawal-security,
+.funds-withdrawal-error,
+.funds-withdrawal-success {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.funds-withdrawal-security {
+  color: #63757a;
+  font-size: 0.85rem;
+}
+.funds-withdrawal-error {
+  color: #9b382a;
+}
+.funds-withdrawal-success {
+  color: #176848;
+}
+.funds-withdrawal-form-section form > button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.funds-withdrawal-section-head {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+.funds-withdrawal-section-head h2 {
+  color: #122b36;
+  font-size: 1.1rem;
+  margin: 0;
+}
+.funds-withdrawal-row {
+  align-items: flex-start;
+  border-bottom: 1px solid #e4ebea;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 14px 0;
+}
+.funds-withdrawal-row-main {
+  display: grid;
+  gap: 4px;
+}
+.funds-withdrawal-row-main span {
+  color: #62747b;
+  font-size: 0.84rem;
+}
+.funds-withdrawal-status {
+  background: #edf2f2;
+  border-radius: 3px;
+  color: #465d63;
+  display: inline-block;
+  font-size: 0.8rem;
+  padding: 4px 7px;
+  text-transform: capitalize;
+}
+.funds-withdrawal-status.pending,
+.funds-withdrawal-status.authorization_required {
+  background: #fff5df;
+  color: #845600;
+}
+.funds-withdrawal-status.approved {
+  background: #e9f4ef;
+  color: #196c4b;
+}
+.funds-withdrawal-status.declined,
+.funds-withdrawal-status.cancelled {
+  background: #fff0ed;
+  color: #9b382a;
+}
+.funds-withdrawal-auth {
+  background: #fff8e9;
+  border-left: 4px solid #bd7629;
+  flex-basis: 100%;
+  padding: 12px;
+}
+.funds-withdrawal-auth p {
+  color: #755719;
+  font-size: 0.87rem;
+}
+.funds-withdrawal-auth label {
+  margin: 10px 0;
+  max-width: 260px;
+}
+.funds-withdrawal-auth button + label + button {
+  margin-left: 8px;
+}
+@media (max-width: 600px) {
+  .funds-withdrawal-page {
+    padding: 16px 12px 30px;
+  }
+  .funds-withdrawal-form-section form {
+    grid-template-columns: 1fr;
+  }
+  .funds-withdrawal-security,
+  .funds-withdrawal-error,
+  .funds-withdrawal-success,
+  .funds-withdrawal-form-section form > button {
+    grid-column: auto;
+  }
+}

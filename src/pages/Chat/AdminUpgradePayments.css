@@ -1,0 +1,430 @@
+.admin-upgrade-payments {
+  max-width: 1240px;
+  margin: 0 auto;
+  color: #1c2b43;
+}
+
+.admin-upgrade-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.admin-upgrade-header > div > span,
+.admin-upgrade-card-kicker {
+  color: #6478a3;
+  font-size: .66rem;
+  font-weight: 850;
+  letter-spacing: .13em;
+}
+
+.admin-upgrade-header h2 {
+  margin: 6px 0;
+  color: #17243b;
+  font-size: clamp(1.55rem, 3vw, 2rem);
+  letter-spacing: -.04em;
+}
+
+.admin-upgrade-header p {
+  margin: 0;
+  color: #78869b;
+  font-size: .85rem;
+}
+
+.admin-upgrade-header > button {
+  min-height: 39px;
+  padding: 8px 13px;
+  border: 1px solid #dce5f1;
+  border-radius: 9px;
+  color: #3558a9;
+  background: #fff;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.admin-upgrade-header > button:disabled {
+  cursor: wait;
+  opacity: .6;
+}
+
+.admin-upgrade-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.admin-upgrade-summary article {
+  padding: 14px 16px;
+  border: 1px solid #e3e9f2;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.admin-upgrade-summary span,
+.admin-upgrade-summary strong {
+  display: block;
+}
+
+.admin-upgrade-summary span {
+  color: #7c899e;
+  font-size: .71rem;
+}
+
+.admin-upgrade-summary strong {
+  margin-top: 5px;
+  color: #243650;
+  font-size: 1.4rem;
+}
+
+.admin-upgrade-alert {
+  margin-bottom: 14px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  font-size: .82rem;
+}
+
+.admin-upgrade-alert.error {
+  border: 1px solid #f0c9c7;
+  color: #9c2c32;
+  background: #fff4f3;
+}
+
+.admin-upgrade-alert.success {
+  border: 1px solid #bce7d7;
+  color: #17684f;
+  background: #effaf5;
+}
+
+.admin-upgrade-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.admin-upgrade-filter label {
+  color: #607087;
+  font-size: .76rem;
+  font-weight: 750;
+}
+
+.admin-upgrade-filter select,
+.admin-upgrade-form-row select {
+  min-height: 39px;
+  padding: 7px 10px;
+  border: 1px solid #dce4ef;
+  border-radius: 8px;
+  color: #2e405b;
+  background: #fff;
+  font: inherit;
+  font-size: .78rem;
+}
+
+.admin-upgrade-list {
+  display: grid;
+  gap: 13px;
+}
+
+.admin-upgrade-card {
+  overflow: hidden;
+  border: 1px solid #e1e7f0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 7px 20px rgba(27, 44, 75, .035);
+}
+
+.admin-upgrade-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 17px 18px;
+  border-bottom: 1px solid #edf0f5;
+  background: linear-gradient(110deg, #fff, #f8faff);
+}
+
+.admin-upgrade-card-header h3 {
+  margin: 5px 0 3px;
+  color: #263852;
+  font-size: 1rem;
+}
+
+.admin-upgrade-card-header p {
+  margin: 0;
+  color: #78869b;
+  font-size: .74rem;
+}
+
+.admin-upgrade-status {
+  flex: 0 0 auto;
+  padding: 6px 9px;
+  border-radius: 20px;
+  color: #8a5d12;
+  background: #fff4d8;
+  font-size: .64rem;
+  font-weight: 800;
+}
+
+.admin-upgrade-status.payment_reported {
+  color: #295bb2;
+  background: #edf3ff;
+}
+
+.admin-upgrade-status.confirmed {
+  color: #18755a;
+  background: #e9f8f1;
+}
+
+.admin-upgrade-status.rejected {
+  color: #9a3035;
+  background: #fff0ef;
+}
+
+.admin-upgrade-request-meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px 18px;
+}
+
+.admin-upgrade-request-meta span,
+.admin-upgrade-request-meta strong {
+  display: block;
+}
+
+.admin-upgrade-request-meta small {
+  color: #8491a4;
+  font-size: .65rem;
+}
+
+.admin-upgrade-request-meta strong {
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  color: #394a63;
+  font-size: .75rem;
+}
+
+.admin-upgrade-instructions,
+.admin-upgrade-review {
+  margin: 0 18px 17px;
+  padding: 15px;
+  border: 1px solid #e6ebf3;
+  border-radius: 11px;
+  background: #f8fafd;
+}
+
+.admin-upgrade-instructions-note {
+  margin: 0 0 12px;
+  color: #80621f;
+  font-size: .71rem;
+  line-height: 1.5;
+}
+
+.admin-upgrade-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.admin-upgrade-form-row label,
+.admin-upgrade-wallet-field {
+  display: grid;
+  gap: 7px;
+  color: #53637a;
+  font-size: .72rem;
+  font-weight: 750;
+}
+
+.admin-upgrade-form-row select {
+  width: 100%;
+}
+
+.admin-upgrade-wallet-field {
+  margin-top: 13px;
+}
+
+.admin-upgrade-wallet-field textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #dce4ef;
+  border-radius: 8px;
+  color: #263852;
+  background: #fff;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: .76rem;
+  resize: vertical;
+}
+
+.admin-upgrade-wallet-field textarea:focus,
+.admin-upgrade-form-row select:focus,
+.admin-upgrade-filter select:focus {
+  outline: 3px solid rgba(49, 89, 217, .2);
+  border-color: #5377d4;
+}
+
+.admin-upgrade-save,
+.admin-upgrade-review-actions button {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  background: #315fd0;
+  font-size: .72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.admin-upgrade-save:disabled,
+.admin-upgrade-review-actions button:disabled {
+  cursor: wait;
+  opacity: .6;
+}
+
+.admin-upgrade-reported-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #315db5;
+}
+
+.admin-upgrade-reported-note > svg {
+  margin-top: 2px;
+}
+
+.admin-upgrade-reported-note span,
+.admin-upgrade-reported-note strong,
+.admin-upgrade-reported-note small {
+  display: block;
+}
+
+.admin-upgrade-reported-note strong {
+  color: #31435c;
+  font-size: .78rem;
+}
+
+.admin-upgrade-reported-note small {
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  color: #74839a;
+  font-size: .68rem;
+  line-height: 1.45;
+}
+
+.admin-upgrade-review > p {
+  margin: 12px 0 2px;
+  color: #7c899e;
+  font-size: .71rem;
+  line-height: 1.5;
+}
+
+.admin-upgrade-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-upgrade-review-actions button {
+  margin-top: 10px;
+}
+
+.admin-upgrade-review-actions .confirm {
+  background: #168361;
+}
+
+.admin-upgrade-review-actions .reject {
+  color: #9c3036;
+  background: #fff0ef;
+}
+
+.admin-upgrade-admin-message {
+  margin: 0 18px 17px;
+  padding: 11px 12px;
+  border-radius: 9px;
+  color: #8e3d3f;
+  background: #fff4f3;
+  font-size: .76rem;
+}
+
+.admin-upgrade-confirmed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 18px 17px;
+  color: #177859;
+  font-size: .78rem;
+  font-weight: 750;
+}
+
+.admin-upgrade-empty {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  min-height: 170px;
+  padding: 30px 16px;
+  border: 1px dashed #cbd4e2;
+  border-radius: 13px;
+  color: #7e8ba0;
+  background: #fff;
+  text-align: center;
+  font-size: .78rem;
+}
+
+.admin-upgrade-empty svg {
+  color: #6782c5;
+  font-size: 1.25rem;
+}
+
+.admin-upgrade-empty strong {
+  color: #3a4b64;
+  font-size: .88rem;
+}
+
+@media (max-width: 760px) {
+  .admin-upgrade-summary,
+  .admin-upgrade-request-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .admin-upgrade-header {
+    flex-direction: column;
+  }
+
+  .admin-upgrade-summary {
+    gap: 8px;
+  }
+
+  .admin-upgrade-summary article {
+    padding: 12px;
+  }
+
+  .admin-upgrade-card-header {
+    flex-direction: column;
+    padding: 14px;
+  }
+
+  .admin-upgrade-request-meta {
+    padding: 13px 14px;
+  }
+
+  .admin-upgrade-form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-upgrade-instructions,
+  .admin-upgrade-review {
+    margin-right: 12px;
+    margin-left: 12px;
+    padding: 12px;
+  }
+}

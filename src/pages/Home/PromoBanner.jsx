@@ -1,13 +1,14 @@
 import React from 'react';
 import './PromoBanner.css';
 import star_focus from '../../assets/star_focus.png'; // Adjust the path as necessary
+import { Link } from 'react-router-dom';
 
 const PromoBanner = () => {
   return (
     <div className="promo-banner">
       <div className="promo-text">
-        <h2>Start earning with only $100</h2>
-        <p>Try our super easy portal for free</p>
+        <h2>Your next market move starts here</h2>
+        <p>Explore market data and portfolio tools in one connected workspace.</p>
       </div>
 
       <div className="promo-action">
@@ -18,7 +19,9 @@ const PromoBanner = () => {
             className="starburst-image"
           />
           <div className="button-overlay">
-            <button className="register-btn">Register →</button>
+            <Link to="/signup" className="register-btn">
+              Create account <span aria-hidden="true">↗</span>
+            </Link>
           </div>
         </div>
       </div>

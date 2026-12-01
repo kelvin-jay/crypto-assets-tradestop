@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import './Tradewithus.css'
 import why_trade from '../../assets/why_trade.png'
 import sun from '../../assets/sun.png'
@@ -23,13 +24,13 @@ function Tradewithus() {
         <p data-aos="fade-up" data-aos-delay="300">
           Trading is the art and science of buying and selling financial instruments, such as stocks, bonds, currencies.
         </p>
-        <a href="#" className="learn-more" id='tagmore' data-aos="zoom-in" data-aos-delay="400">
-          Learn more
+        <Link to="/Trading" className="learn-more" data-aos="zoom-in" data-aos-delay="400">
+          Explore trading
           <svg width="20" height="20" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M2 5L8 5" stroke="#333" strokeWidth="2" />
             <path d="M5 2L5 8" stroke="#333" strokeWidth="2" transform="rotate(45 5 5)" />
           </svg>
-        </a>
+        </Link>
 
         <h1 data-aos="fade-up" data-aos-delay="500">Trade Apex</h1>
         <p data-aos="fade-up" data-aos-delay="600">
@@ -38,13 +39,13 @@ function Tradewithus() {
         <p data-aos="fade-up" data-aos-delay="700">
           It's a dynamic and multifaceted field that attracts professionals from around the world.
         </p>
-        <a href="#" className="learn-more" id='tagmore' data-aos="zoom-in" data-aos-delay="800">
-          Learn more
+        <Link to="/Features" className="learn-more" data-aos="zoom-in" data-aos-delay="800">
+          Explore features
           <svg width="20" height="20" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M2 5L8 5" stroke="#333" strokeWidth="2" />
             <path d="M5 2L5 8" stroke="#333" strokeWidth="2" transform="rotate(45 5 5)" />
           </svg>
-        </a>
+        </Link>
       </div>
     </div>
   );

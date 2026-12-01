@@ -1,0 +1,129 @@
+.funds-deposit-request {
+  border-top: 1px solid #e4e9e6;
+  color: #263940;
+  margin: 26px 0 0;
+  padding-top: 22px;
+}
+
+.funds-deposit-heading span {
+  color: #18745f;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.funds-deposit-heading h2 {
+  color: #152e38;
+  font-size: 1.28rem;
+  margin: 5px 0 0;
+}
+.funds-deposit-notice {
+  background: #fff8e9;
+  border-left: 4px solid #bd7629;
+  color: #755719;
+  font-size: 0.9rem;
+  margin: 14px 0;
+  padding: 10px 12px;
+}
+.funds-deposit-request form {
+  display: grid;
+  gap: 11px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.funds-deposit-request label {
+  color: #566a70;
+  display: grid;
+  font-size: 0.83rem;
+  gap: 5px;
+}
+.funds-deposit-request input,
+.funds-deposit-request select {
+  background: #fff;
+  border: 1px solid #cad6d5;
+  border-radius: 4px;
+  color: #263940;
+  font: inherit;
+  min-height: 40px;
+  padding: 8px 9px;
+}
+.funds-deposit-request form button {
+  align-self: end;
+  background: #146b58;
+  border: 0;
+  border-radius: 4px;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+  min-height: 40px;
+}
+.funds-deposit-request form button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+.funds-deposit-error {
+  color: #9b382a;
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.funds-deposit-success {
+  color: #176848;
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.funds-deposit-history,
+.funds-deposit-balances {
+  margin-top: 22px;
+}
+.funds-deposit-history h3,
+.funds-deposit-balances h3 {
+  color: #152e38;
+  font-size: 1rem;
+  margin: 0 0 10px;
+}
+.funds-deposit-table-wrap {
+  overflow-x: auto;
+}
+.funds-deposit-table-wrap table {
+  border-collapse: collapse;
+  min-width: 640px;
+  width: 100%;
+}
+.funds-deposit-table-wrap th,
+.funds-deposit-table-wrap td {
+  border-bottom: 1px solid #e3e9e7;
+  padding: 9px 7px;
+  text-align: left;
+  white-space: nowrap;
+}
+.funds-deposit-table-wrap th {
+  color: #62747b;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+.funds-deposit-table-wrap td {
+  color: #34474e;
+  font-size: 0.84rem;
+}
+.funds-deposit-balances {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.funds-deposit-balances h3 {
+  flex-basis: 100%;
+}
+.funds-deposit-balances span {
+  background: #e9f4ef;
+  border-radius: 3px;
+  color: #196c4b;
+  padding: 6px 8px;
+}
+.funds-deposit-balances p {
+  color: #62747b;
+  margin: 0;
+}
+@media (max-width: 540px) {
+  .funds-deposit-request form {
+    grid-template-columns: 1fr;
+  }
+}

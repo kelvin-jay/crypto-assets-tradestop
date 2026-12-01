@@ -1,0 +1,331 @@
+.footer-page-shell {
+  background:
+    radial-gradient(circle at 10% 0%, rgba(35, 76, 255, 0.32), transparent 42%),
+    radial-gradient(circle at 90% 20%, rgba(0, 187, 198, 0.2), transparent 36%),
+    linear-gradient(180deg, #08043e 0%, #0a0d3a 50%, #0a1138 100%);
+  min-height: 100vh;
+  color: #e8ecff;
+}
+
+.footer-page-main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 46px 22px 70px;
+}
+
+.footer-hero {
+  border: 1px solid rgba(154, 180, 255, 0.22);
+  background: linear-gradient(135deg, rgba(19, 32, 107, 0.78), rgba(11, 19, 68, 0.78));
+  border-radius: 20px;
+  padding: 30px;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.28);
+}
+
+.footer-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: #b9d4ff;
+  margin-bottom: 12px;
+}
+
+.footer-breadcrumb a {
+  color: #8fd7ff;
+  text-decoration: none;
+}
+
+.footer-breadcrumb strong {
+  color: #ffffff;
+}
+
+.footer-hero-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.footer-hero-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 1.65rem;
+  color: #7de4ff;
+  border: 1px solid rgba(129, 233, 255, 0.35);
+  background: linear-gradient(145deg, rgba(15, 43, 131, 0.9), rgba(7, 21, 72, 0.9));
+}
+
+.footer-kicker {
+  margin: 0;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+  letter-spacing: 1.4px;
+  color: #8fd7ff;
+}
+
+.footer-hero h1 {
+  margin: 10px 0 10px;
+  font-size: clamp(1.75rem, 4vw, 2.6rem);
+  line-height: 1.08;
+  color: #ffffff;
+}
+
+.footer-hero > p {
+  margin: 0;
+  color: #cfdbff;
+  font-size: 1rem;
+  max-width: 840px;
+}
+
+.footer-search-wrap {
+  margin: 16px 0;
+}
+
+.footer-search-wrap label {
+  display: inline-block;
+  margin-bottom: 8px;
+  font-size: 0.86rem;
+  color: #cde3ff;
+}
+
+.footer-search-box {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid rgba(145, 193, 255, 0.32);
+  border-radius: 12px;
+  background: rgba(6, 15, 58, 0.8);
+  padding: 9px 12px;
+}
+
+.footer-search-box svg {
+  color: #8de8ff;
+}
+
+.footer-search-box input {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: #e8f0ff;
+  font-size: 0.95rem;
+}
+
+.footer-search-box input::placeholder {
+  color: #9fb6e6;
+}
+
+.footer-search-results {
+  margin-top: 9px;
+  border: 1px solid rgba(140, 179, 255, 0.3);
+  border-radius: 12px;
+  background: rgba(8, 17, 60, 0.92);
+  overflow: hidden;
+}
+
+.footer-search-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(133, 164, 244, 0.18);
+}
+
+.footer-search-link:last-child {
+  border-bottom: none;
+}
+
+.footer-search-link span {
+  color: #ffffff;
+  font-size: 0.9rem;
+}
+
+.footer-search-link small {
+  color: #8ce6ff;
+  font-size: 0.75rem;
+}
+
+.footer-search-empty {
+  margin: 0;
+  padding: 10px 12px;
+  color: #cadcff;
+  font-size: 0.86rem;
+}
+
+.footer-meta-grid {
+  margin-top: 22px;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.footer-meta-grid article {
+  border: 1px solid rgba(162, 184, 255, 0.22);
+  background: rgba(13, 22, 79, 0.72);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.footer-meta-grid h3 {
+  margin: 0 0 8px;
+  color: #ffffff;
+  font-size: 1.05rem;
+}
+
+.footer-meta-grid p {
+  margin: 0;
+  color: #d5e2ff;
+  line-height: 1.55;
+  font-size: 0.95rem;
+}
+
+.footer-content-grid {
+  margin-top: 24px;
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.footer-content-card {
+  border: 1px solid rgba(150, 173, 255, 0.24);
+  border-radius: 16px;
+  background: rgba(10, 20, 72, 0.78);
+  padding: 20px;
+}
+
+.footer-content-card h2 {
+  margin: 0;
+  font-size: 1.24rem;
+  color: #ffffff;
+}
+
+.footer-content-card p {
+  margin: 10px 0 12px;
+  font-size: 0.96rem;
+  color: #d4dfff;
+  line-height: 1.6;
+}
+
+.footer-content-card ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 9px;
+}
+
+.footer-content-card li {
+  color: #ecf1ff;
+  padding-left: 14px;
+  position: relative;
+  line-height: 1.45;
+}
+
+.footer-content-card li::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #40d6ff;
+}
+
+.footer-related {
+  margin-top: 26px;
+  border: 1px solid rgba(137, 165, 255, 0.22);
+  border-radius: 18px;
+  background: rgba(8, 18, 66, 0.75);
+  padding: 22px;
+}
+
+.footer-related-header h2 {
+  margin: 0;
+  color: #ffffff;
+  font-size: 1.35rem;
+}
+
+.footer-related-header p {
+  margin: 8px 0 0;
+  color: #d5dfff;
+  line-height: 1.55;
+}
+
+.footer-related-grid {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.footer-related-link {
+  border: 1px solid rgba(158, 182, 255, 0.24);
+  border-radius: 12px;
+  padding: 12px;
+  text-decoration: none;
+  background: rgba(15, 30, 95, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.footer-related-link span {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.footer-related-link small {
+  color: #9cdfff;
+}
+
+.footer-related-link:hover {
+  transform: translateY(-2px);
+  border-color: rgba(105, 225, 255, 0.8);
+}
+
+.footer-cta {
+  display: inline-flex;
+  margin-top: 18px;
+  background: linear-gradient(135deg, #38b6ff, #5ee5c0);
+  color: #061541;
+  text-decoration: none;
+  font-weight: 700;
+  border-radius: 12px;
+  padding: 10px 16px;
+}
+
+@media (max-width: 980px) {
+  .footer-meta-grid,
+  .footer-content-grid,
+  .footer-related-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .footer-hero-head {
+    align-items: flex-start;
+  }
+
+  .footer-hero-icon {
+    width: 50px;
+    height: 50px;
+    font-size: 1.3rem;
+  }
+
+  .footer-page-main {
+    padding: 28px 14px 48px;
+  }
+
+  .footer-hero,
+  .footer-content-card,
+  .footer-related {
+    padding: 18px;
+  }
+}

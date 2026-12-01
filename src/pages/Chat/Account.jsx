@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import firebase from "firebase/compat/app";
-import "firebase/compat/auth";
-import "firebase/compat/database";
+import mongoCompat from "../../lib/mongoCompat/compatApp.js";
 import "./Account.css";
 
 const accountFeatures = [
@@ -22,48 +20,46 @@ export default function Account() {
   const [editData, setEditData] = useState({});
   const [msg, setMsg] = useState("");
   const [loading, setLoading] = useState(true);
-  const [firebaseUser, setFirebaseUser] = useState(null);
+  const [authUser, setAuthUser] = useState(null);
 
-  // Listen for auth state
   useEffect(() => {
-    const unsubscribe = firebase.auth().onAuthStateChanged((fbUser) => {
-      setFirebaseUser(fbUser);
+    const unsubscribe = mongoCompat.auth().onAuthStateChanged((currentUser) => {
+      setAuthUser(currentUser);
     });
     return () => unsubscribe();
   }, []);
 
-  // Fetch profile info when firebaseUser is available
   useEffect(() => {
-    if (!firebaseUser) {
+    if (!authUser) {
       setLoading(false);
       return;
     }
     setLoading(true);
-    firebase
+    mongoCompat
       .database()
-      .ref(`users/${firebaseUser.uid}/profile`)
+      .ref(`users/${authUser.uid}/profile`)
       .once("value", (snap) => {
         setUser(snap.val() || {
-          name: firebaseUser.displayName || "",
-          email: firebaseUser.email || "",
-          phone: firebaseUser.phoneNumber || "",
+          name: authUser.displayName || "",
+          email: authUser.email || "",
+          phone: authUser.phoneNumber || "",
           address: "",
         });
         setEditData(snap.val() || {
-          name: firebaseUser.displayName || "",
-          email: firebaseUser.email || "",
-          phone: firebaseUser.phoneNumber || "",
+          name: authUser.displayName || "",
+          email: authUser.email || "",
+          phone: authUser.phoneNumber || "",
           address: "",
         });
         setLoading(false);
       });
-  }, [firebaseUser]);
+  }, [authUser]);
 
   const handleSave = () => {
-    if (!firebaseUser) return;
-    firebase
+    if (!authUser) return;
+    mongoCompat
       .database()
-      .ref(`users/${firebaseUser.uid}/profile`)
+      .ref(`users/${authUser.uid}/profile`)
       .set(editData)
       .then(() => {
         setUser(editData);
@@ -83,7 +79,7 @@ export default function Account() {
     );
   }
 
-  if (!firebaseUser) {
+  if (!authUser) {
     return (
       <div className="account-container">
         <div style={{ textAlign: "center", padding: "2em", color: "#dc3545" }}>

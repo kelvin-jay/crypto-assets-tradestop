@@ -90,7 +90,7 @@ const GlobalTrade = () => {
                 <td>{item.spread}</td>
                 <td>{item.swap}</td>
                 <td>
-                  <NavLink to="./" className="instrument-link">
+                  <NavLink to="/Trading" className="instrument-link">
                     {item.category}
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
                       viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -115,11 +115,11 @@ const GlobalTrade = () => {
             <li><strong>Stocks:</strong> <span>AAPL</span></li>
           </ul>
           <div className="button-container">
-            <NavLink to="/register">
-              <button className="btn" data-aos="zoom-in" data-aos-delay="900">Register</button>
+            <NavLink to="/signup" className="btn" data-aos="zoom-in" data-aos-delay="900">
+              Create account
             </NavLink>
-            <NavLink to="/vps">
-              <button className="btn-1" data-aos="zoom-in" data-aos-delay="1000">Try free demo</button>
+            <NavLink to="/Trading" className="btn-1" data-aos="zoom-in" data-aos-delay="1000">
+              Explore trading
             </NavLink>
           </div>
         </div>

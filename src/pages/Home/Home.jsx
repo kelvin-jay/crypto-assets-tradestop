@@ -2,6 +2,8 @@ import React, { useContext, useEffect, useState } from 'react';
 import './Home.css';
 import Navbar from '../../components/Navbar/Navbar'
 import { CoinContext } from '../../context/CoinContext';
+import { Link } from 'react-router-dom';
+import { FiArrowDown, FiArrowUpRight, FiSearch } from 'react-icons/fi';
 import Testimonies from './Testimonies';
 import "react-responsive-carousel/lib/styles/carousel.min.css";
 import Preloader from './Preloader';
@@ -76,6 +78,10 @@ function Home() {
     }
   };
 
+  const scrollToMarkets = () => {
+    document.getElementById('market-discovery')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
   useEffect(() => {
     if (searchTerm === '') {
       setDisplayCoin(allCoin.slice(0, 10));
@@ -92,47 +98,125 @@ function Home() {
   }, [allCoin]);
 
   return (
-    <div>
+    <div className="landing-page">
       <Navbar />
       <div>
         <Preloader />
       </div>
-      <div className="home">
-        <div className="hero">
-          <h1>Largest Crypto Marketplace</h1>
-          <p>Welcome to the world's largest cryptocurrency marketplace.</p>
-          <form onSubmit={searchHandler}>
-            <input
-              type="text"
-              placeholder="Search crypto.."
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                handleCoinChange(e);
-              }}
-              list="coins"
-            />
-            <datalist id="coins">
-              {allCoin.filter((item) => {
-                return item.name.toLowerCase().includes(searchTerm.toLowerCase())
-              }).map((item) => (
-                <option key={item.id} value={item.name}>{item.name}</option>
-              ))}
-            </datalist>
-            <button type="submit">Search</button>
-          </form>
+      <main className="home">
+        <section className="home-hero" aria-labelledby="home-hero-title">
+          <div className="home-hero-copy">
+            <p className="home-eyebrow"><span className="eyebrow-dot" /> A clearer view of digital assets</p>
+            <h1 id="home-hero-title">Know the market.<br /><span>Move with intention.</span></h1>
+            <p className="home-hero-description">
+              Explore crypto prices, follow market moves, and manage your account from one focused trading workspace.
+            </p>
+            <div className="home-hero-actions">
+              <Link to="/signup" className="home-primary-action">
+                Create your account <FiArrowUpRight aria-hidden="true" />
+              </Link>
+              <button type="button" className="home-secondary-action" onClick={scrollToMarkets}>
+                Explore markets <FiArrowDown aria-hidden="true" />
+              </button>
+            </div>
+            <div className="home-hero-highlights" aria-label="Platform features">
+              <span><i /> Market discovery</span>
+              <span><i /> Portfolio dashboard</span>
+              <span><i /> Account controls</span>
+            </div>
+          </div>
 
-          {/* Coin Info Card */}
+          <aside className="market-preview" aria-label="Market snapshot">
+            <div className="market-preview-heading">
+              <div>
+                <p className="market-preview-kicker">Market pulse</p>
+                <h2>Popular assets</h2>
+              </div>
+              <span className="market-feed-label">Market snapshot</span>
+            </div>
+            <div className="market-preview-list">
+              {allCoin.slice(0, 4).map((coin) => {
+                const change = Number(coin.price_change_percentage_24h);
+                const hasChange = Number.isFinite(change);
+                const price = Number(coin.current_price);
+
+                return (
+                  <button
+                    type="button"
+                    className="market-preview-row"
+                    key={coin.id}
+                    onClick={() => handleCoinClick(coin)}
+                    aria-label={`View ${coin.name} market details`}
+                  >
+                    <span className="market-preview-asset">
+                      <img src={coin.image} alt="" />
+                      <span><strong>{coin.name}</strong><small>{coin.symbol.toUpperCase()}</small></span>
+                    </span>
+                    <span className="market-preview-quote">
+                      <strong>{Number.isFinite(price) ? `${currency.symbol}${price.toLocaleString(undefined, { maximumSignificantDigits: 8 })}` : 'Updating'}</strong>
+                      <small className={hasChange ? (change >= 0 ? 'market-positive' : 'market-negative') : ''}>
+                        {hasChange ? `${change > 0 ? '+' : ''}${change.toFixed(2)}%` : 'Updating'}
+                      </small>
+                    </span>
+                  </button>
+                );
+              })}
+              {allCoin.length === 0 && (
+                <p className="market-preview-loading">Market data is currently unavailable.</p>
+              )}
+            </div>
+            <button type="button" className="market-preview-link" onClick={scrollToMarkets}>
+              View market overview <FiArrowUpRight aria-hidden="true" />
+            </button>
+          </aside>
+        </section>
+
+        <section className="market-explorer" id="market-discovery" aria-labelledby="market-explorer-title">
+          <div className="market-explorer-heading">
+            <div>
+              <p className="home-eyebrow">Market overview</p>
+              <h2 id="market-explorer-title">Find your next market</h2>
+            </div>
+            <form className="market-search" onSubmit={searchHandler}>
+              <FiSearch aria-hidden="true" />
+              <input
+                type="text"
+                placeholder="Search crypto assets"
+                aria-label="Search crypto assets"
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  handleCoinChange(e);
+                }}
+                list="coins"
+              />
+              <datalist id="coins">
+                {allCoin.filter((item) => {
+                  return item.name.toLowerCase().includes(searchTerm.toLowerCase())
+                }).map((item) => (
+                  <option key={item.id} value={item.name}>{item.name}</option>
+                ))}
+              </datalist>
+              <button type="submit">Search</button>
+            </form>
+          </div>
+
           {selectedCoin && coinData.labels && (
             <div className="coin-info-card">
+              <button
+                className="coin-info-close"
+                onClick={() => setSelectedCoin(null)}
+                aria-label="Close market details"
+                type="button"
+              >
+                ×
+              </button>
               <div className="coin-info-header">
-                <img src={selectedCoin.image} alt={selectedCoin.name} width={40} height={40} />
+                <img src={selectedCoin.image} alt="" width={40} height={40} />
                 <div>
                   <h2>
                     {selectedCoin.name}
-                    <span style={{ fontSize: '1rem', color: '#888', marginLeft: 8 }}>
-                      ({selectedCoin.symbol.toUpperCase()})
-                    </span>
+                    <span>({selectedCoin.symbol.toUpperCase()})</span>
                   </h2>
                   <p>
                     Current Price: <b>{currency.symbol}{selectedCoin.current_price.toLocaleString()}</b>
@@ -141,60 +225,55 @@ function Home() {
                     Market Cap: {currency.symbol}{selectedCoin.market_cap.toLocaleString()}
                   </p>
                   <p>
-                    24h Change:{" "}
-                    <span className={selectedCoin.price_change_percentage_24h > 0 ? "green" : "red"}>
+                    24h Change:{' '}
+                    <span className={selectedCoin.price_change_percentage_24h > 0 ? 'green' : 'red'}>
                       {Math.floor(selectedCoin.price_change_percentage_24h * 100) / 100}%
                     </span>
                   </p>
                 </div>
               </div>
-              <div style={{ marginTop: 16 }}>
+              <div className="coin-chart">
                 <Line data={coinData} />
               </div>
-        
-<button
-  style={{
-    background: 'none',
-    border: 'none',
-    color: '#ffd700',
-    fontSize: '1.3rem',
-    position: 'absolute',
-    top: 12,
-    right: 18,
-    cursor: 'pointer'
-  }}
-  onClick={() => setSelectedCoin(null)}
-  aria-label="Close"
->
-  ×
-</button>
             </div>
           )}
-        </div>
-        <div className="crypto-table">
-          <div className="table-layout">
-            <p>#</p>
-            <p>Coins</p>
-            <p>Price</p>
-            <p style={{ textAlign: "center" }}>24H Change</p>
-            <p className="market-cap">Market Cap</p>
-          </div>
-          {displayCoin.slice(0, 10).map((item, index) => (
-            <div className="table-layout" key={index} onClick={() => handleCoinClick(item)} style={{ cursor: 'pointer' }}>
-              <p>{item.market_cap_rank}</p>
-              <div>
-                <img src={item.image} alt="" />
-                <p>{item.name + " - " + item.symbol}</p>
-              </div>
-              <p>{currency.symbol} {item.current_price.toLocaleString()}</p>
-              <p className={item.price_change_percentage_24h > 0 ? "green" : "red"}>
-                {Math.floor(item.price_change_percentage_24h * 100) / 100}
-              </p>
-              <p className='market-cap'>{currency.symbol} {item.market_cap.toLocaleString()}</p>
+
+          <div className="crypto-table">
+            <div className="table-layout table-heading">
+              <p>#</p>
+              <p>Asset</p>
+              <p>Price</p>
+              <p className="change-heading">24H Change</p>
+              <p className="market-cap">Market Cap</p>
             </div>
-          ))}
-        </div>
-      </div>
+            {displayCoin.slice(0, 10).map((item, index) => (
+              <button
+                className="table-layout market-table-row"
+                key={item.id || index}
+                onClick={() => handleCoinClick(item)}
+                type="button"
+              >
+                <span>{item.market_cap_rank}</span>
+                <span className="table-asset">
+                  <img src={item.image} alt="" />
+                  <span><strong>{item.name}</strong><small>{item.symbol.toUpperCase()}</small></span>
+                </span>
+                <span>{currency.symbol} {item.current_price.toLocaleString()}</span>
+                <span className={item.price_change_percentage_24h > 0 ? 'green' : 'red'}>
+                  {Math.floor(item.price_change_percentage_24h * 100) / 100}%
+                </span>
+                <span className="market-cap">{currency.symbol} {item.market_cap.toLocaleString()}</span>
+              </button>
+            ))}
+            {displayCoin.length === 0 && (
+              <p className="market-empty-state">
+                {searchTerm.trim() ? 'No matching assets found. Try another search.' : 'Market data is currently unavailable.'}
+              </p>
+            )}
+          </div>
+          <p className="market-data-note">Market prices can change quickly. Review current information before making a trading decision.</p>
+        </section>
+      </main>
       <Hero />
       <div>
         <HeroReview />
