@@ -5,7 +5,7 @@ import {
   signOut,
 } from '../../lib/mongoCompat/shared';
 import AdminSupport from './AdminSupport';
-import AdminKYC from './AdminKYC';
+import AdminKYC from './AdminKyc';
 import AdminUpgradePayments from './AdminUpgradePayments';
 import SiteControls from './SiteControls';
 import AdminOverview from './AdminOverview';
