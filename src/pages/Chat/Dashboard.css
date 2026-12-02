@@ -1177,6 +1177,101 @@ body {
   }
 }
 
+.global-announcement-copy {
+  align-items: flex-start;
+  gap: 11px;
+  font-weight: 700;
+}
+
+.global-announcement-copy > i {
+  margin-top: 3px;
+  color: #0f8b91;
+}
+
+.global-announcement-copy > span {
+  display: grid;
+  gap: 3px;
+}
+
+.global-announcement-copy strong {
+  color: #0b3854;
+  font-size: .86rem;
+}
+
+.global-announcement-copy span span {
+  color: #35627a;
+  font-size: .84rem;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-communication-error {
+  margin: 0;
+  padding: 10px 13px;
+  border: 1px solid #f1d49a;
+  border-radius: 11px;
+  color: #79500b;
+  background: #fff9e9;
+  font-size: .8rem;
+}
+
+.kyc-rejected-alert {
+  border-color: #efcf9d;
+  color: #633d13;
+  background: linear-gradient(135deg, #fff8e9, #fff2ec);
+}
+
+.kyc-rejected-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.kyc-rejected-heading > i {
+  margin-top: 3px;
+  color: #bb7415;
+}
+
+.kyc-rejected-heading .alert-title {
+  margin: 0 0 4px;
+}
+
+.kyc-rejected-alert p {
+  line-height: 1.55;
+}
+
+.kyc-rejected-alert .kyc-rejection-feedback {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(201, 143, 57, .25);
+  border-radius: 10px;
+  color: #654418;
+  background: rgba(255, 255, 255, .68);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.kyc-rejected-alert a {
+  display: inline-flex;
+  padding: 8px 11px;
+  border-radius: 9px;
+  color: #fff;
+  background: #9c5e17;
+  text-decoration: none;
+}
+
+.notification-error {
+  margin: 10px 12px 0;
+  padding: 9px 11px;
+  border: 1px solid rgba(255, 174, 166, .45);
+  border-radius: 9px;
+  color: #ffe1dc;
+  background: rgba(151, 42, 48, .24);
+  font-size: .76rem;
+  line-height: 1.45;
+}
+
 /* Premium broker-terminal sidebar refresh (user dashboard only). */
 .broker-sidebar {
   width: 286px;

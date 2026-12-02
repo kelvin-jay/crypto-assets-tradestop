@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { FiTrendingUp } from 'react-icons/fi';
 import './EarnPopUp.css';
 
 const users = [
@@ -53,8 +54,8 @@ function EarnPopUp() {
     <>
       {showPopup && currentUser && (
         <div className={`earn-popup-modern ${animateOut ? 'animate-out' : 'animate-in'}`}>
-          <div className="earn-popup-avatar">
-            <span role="img" aria-label="user">💸</span>
+          <div className="earn-popup-icon" aria-hidden="true">
+            <FiTrendingUp />
           </div>
           <div className="earn-popup-content">
             <div className="earn-popup-title">Recent Earnings</div>

@@ -64,6 +64,7 @@ const PORTFOLIO_CRYPTO_ASSETS = [
 ];
 
 const ANNOUNCEMENT_EXPIRY_MS = 24 * 60 * 60 * 1000;
+const ANNOUNCEMENT_PRIORITY = { low: 1, normal: 2, high: 3, urgent: 4 };
 const API_BASE = (import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000').replace(/\/$/, '');
 
 const moneyFormatter = new Intl.NumberFormat('en-US', {
@@ -218,10 +219,12 @@ const normalizeAnnouncement = (raw) => {
       title: 'Platform Announcement',
       message: raw,
       createdAt: Date.now(),
+      priority: 'normal',
+      source: 'announcement',
     };
   }
 
-  const message = raw.text || raw.message || '';
+  const message = String(raw.text || raw.message || '');
   if (!message) {
     return null;
   }
@@ -236,6 +239,8 @@ const normalizeAnnouncement = (raw) => {
     title: raw.title || 'Platform Announcement',
     message,
     createdAt,
+    priority: raw.priority || 'normal',
+    source: 'announcement',
   };
 };
 
@@ -253,22 +258,44 @@ const normalizeUserNotifications = (raw) => {
           message: payload,
           createdAt: Date.now(),
           type: 'account',
+          source: 'legacy',
         };
       }
 
       return {
         id,
         title: payload?.title || payload?.from || 'Account Update',
-        message: payload?.message || payload?.text || 'New account update available.',
+        message: String(payload?.message || payload?.text || 'New account update available.'),
         createdAt: parseTimestamp(
           payload?.date || payload?.createdAt || payload?.timestamp || Date.now()
         ),
         type: payload?.type || 'account',
+        source: 'legacy',
       };
     })
     .filter((item) => item.message)
     .sort((a, b) => b.createdAt - a.createdAt);
 };
+
+const normalizeApiAnnouncement = (raw) => ({
+  id: `announcement-${raw._id}`,
+  title: raw.title || 'Platform Announcement',
+  message: String(raw.message || ''),
+  createdAt: parseTimestamp(raw.createdAt),
+  priority: raw.priority || 'normal',
+  source: 'announcement',
+});
+
+const normalizeApiNotification = (raw) => ({
+  id: `notification-${raw._id}`,
+  backendId: String(raw._id),
+  title: raw.title || 'Account Update',
+  message: String(raw.message || ''),
+  createdAt: parseTimestamp(raw.createdAt),
+  type: raw.type || 'system',
+  source: 'api',
+  read: Boolean(raw.readAt),
+});
 
 const getNotificationStorageKey = (uid) => `dashboard_read_notifications_${uid}`;
 
@@ -276,21 +303,36 @@ const notificationTabs = [
   { key: 'all', label: 'All' },
   { key: 'unread', label: 'Unread' },
   { key: 'account', label: 'Account' },
+  { key: 'trading', label: 'Trading' },
+  { key: 'deposit', label: 'Deposits' },
+  { key: 'withdrawal', label: 'Withdrawals' },
   { key: 'kyc', label: 'KYC' },
+  { key: 'support', label: 'Support' },
+  { key: 'system', label: 'System' },
   { key: 'announcement', label: 'Announcements' },
 ];
 
 const Dashboard = () => {
-  const [user, setUser] = useState({ name: '', email: '', kycStatus: 'not_submitted' });
+  const [user, setUser] = useState({
+    name: '',
+    email: '',
+    kycStatus: 'not_submitted',
+    kycMessage: '',
+  });
   const [kycStatusError, setKycStatusError] = useState('');
   const [showMenu, setShowMenu] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [announcement, setAnnouncement] = useState(null);
+  const [activeAnnouncements, setActiveAnnouncements] = useState([]);
   const [balances, setBalances] = useState({});
   const [transactions, setTransactions] = useState([]);
   const [uid, setUid] = useState('');
   const [userNotifications, setUserNotifications] = useState([]);
+  const [apiNotifications, setApiNotifications] = useState([]);
+  const [communicationError, setCommunicationError] = useState('');
+  const [notificationError, setNotificationError] = useState('');
   const [readNotificationIds, setReadNotificationIds] = useState([]);
+  const [readStateLoadedUid, setReadStateLoadedUid] = useState('');
   const [notificationPanelOpen, setNotificationPanelOpen] = useState(false);
   const [notificationFilter, setNotificationFilter] = useState('all');
   const [buyForm, setBuyForm] = useState({ coin: 'BTC', amount: '', address: '' });
@@ -391,6 +433,72 @@ const Dashboard = () => {
       announcementRef.off();
       legacyAnnouncementRef.off();
       userNotificationsRef.off();
+    };
+  }, [uid]);
+
+  useEffect(() => {
+    if (!uid) return undefined;
+
+    let active = true;
+    let inFlight = false;
+    const refreshCommunications = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        const headers = { Authorization: `Bearer ${getStoredAuthToken()}` };
+        const [announcementsResult, notificationsResult] = await Promise.allSettled([
+          apiRequest('/api/announcements/active', { headers }),
+          apiRequest('/api/notifications?limit=100', { headers }),
+        ]);
+        if (!active) return;
+
+        const failures = [];
+        if (
+          announcementsResult.status === 'fulfilled' &&
+          Array.isArray(announcementsResult.value.announcements)
+        ) {
+          setActiveAnnouncements(
+            announcementsResult.value.announcements
+              .map(normalizeApiAnnouncement)
+              .filter((item) => item.message)
+          );
+        } else {
+          failures.push('announcements');
+        }
+        if (
+          notificationsResult.status === 'fulfilled' &&
+          Array.isArray(notificationsResult.value.notifications)
+        ) {
+          setApiNotifications(
+            notificationsResult.value.notifications
+              .map(normalizeApiNotification)
+              .filter((item) => item.message)
+          );
+        } else {
+          failures.push('notifications');
+        }
+        setCommunicationError(
+          failures.length
+            ? `Unable to refresh ${failures.join(' and ')}. Please try again shortly.`
+            : ''
+        );
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    refreshCommunications();
+    const intervalId = window.setInterval(refreshCommunications, 30000);
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') refreshCommunications();
+    };
+    window.addEventListener('focus', refreshCommunications);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', refreshCommunications);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
   }, [uid]);
 
@@ -509,7 +617,11 @@ const Dashboard = () => {
         );
         if (response.status === 404) {
           if (active) {
-            setUser((prev) => ({ ...prev, kycStatus: 'not_submitted' }));
+            setUser((prev) => ({
+              ...prev,
+              kycStatus: 'not_submitted',
+              kycMessage: '',
+            }));
             setKycStatusError('');
           }
           return;
@@ -522,7 +634,11 @@ const Dashboard = () => {
           throw new Error('The server returned an unknown KYC status.');
         }
         if (active) {
-          setUser((prev) => ({ ...prev, kycStatus: status }));
+          setUser((prev) => ({
+            ...prev,
+            kycStatus: status,
+            kycMessage: String(data.kycMessage || ''),
+          }));
           setKycStatusError('');
         }
       } catch {
@@ -603,24 +719,32 @@ const Dashboard = () => {
 
   useEffect(() => {
     if (!uid) {
+      setReadStateLoadedUid('');
       return;
     }
 
     try {
       const stored = localStorage.getItem(getNotificationStorageKey(uid));
-      setReadNotificationIds(stored ? JSON.parse(stored) : []);
+      const parsed = stored ? JSON.parse(stored) : [];
+      setReadNotificationIds(Array.isArray(parsed) ? parsed : []);
     } catch {
       setReadNotificationIds([]);
+    } finally {
+      setReadStateLoadedUid(uid);
     }
   }, [uid]);
 
   useEffect(() => {
-    if (!uid) {
+    if (!uid || readStateLoadedUid !== uid) {
       return;
     }
 
-    localStorage.setItem(getNotificationStorageKey(uid), JSON.stringify(readNotificationIds));
-  }, [readNotificationIds, uid]);
+    try {
+      localStorage.setItem(getNotificationStorageKey(uid), JSON.stringify(readNotificationIds));
+    } catch {
+      setNotificationError('Read preferences could not be saved in this browser.');
+    }
+  }, [readNotificationIds, readStateLoadedUid, uid]);
 
   const greeting = useMemo(() => {
     const hour = new Date().getHours();
@@ -635,39 +759,81 @@ const Dashboard = () => {
     return 'Good evening';
   }, []);
 
+  const announcements = useMemo(() => {
+    const uniqueAnnouncements = new Map();
+    [...activeAnnouncements, ...(announcement ? [announcement] : [])].forEach((item) => {
+      if (item?.message && !uniqueAnnouncements.has(item.id)) {
+        uniqueAnnouncements.set(item.id, item);
+      }
+    });
+    return [...uniqueAnnouncements.values()].sort(
+      (a, b) =>
+        (ANNOUNCEMENT_PRIORITY[b.priority] || 2) -
+          (ANNOUNCEMENT_PRIORITY[a.priority] || 2) ||
+        b.createdAt - a.createdAt
+    );
+  }, [activeAnnouncements, announcement]);
+
   const notifications = useMemo(() => {
     const list = [];
 
-    if (announcement) {
+    announcements.forEach((item) => {
       list.push({
-        id: announcement.id,
-        title: announcement.title,
-        message: announcement.message,
-        createdAt: announcement.createdAt,
+        id: item.id,
+        title: item.title,
+        message: item.message,
+        createdAt: item.createdAt,
         type: 'announcement',
+        source: item.source,
       });
-    }
+    });
 
-    if (user.kycStatus !== 'verified') {
+    if (user.kycStatus === 'rejected' && user.kycMessage) {
+      const hasMatchingReview = [...apiNotifications, ...userNotifications].some(
+        (item) =>
+          item.type === 'kyc' && String(item.message || '').includes(user.kycMessage)
+      );
+      if (!hasMatchingReview) {
+        list.push({
+          id: 'kyc-status-rejected',
+          title: 'KYC action required',
+          message: user.kycMessage,
+          createdAt: Date.now(),
+          type: 'kyc',
+          source: 'derived',
+        });
+      }
+    } else if (user.kycStatus !== 'verified' && user.kycStatus !== 'rejected') {
       list.push({
         id: 'kyc-reminder',
         title: 'KYC Reminder',
         message: 'Complete document verification to unlock full withdrawal and transfer limits.',
         createdAt: Date.now() - 1000,
         type: 'kyc',
+        source: 'derived',
       });
     }
 
-    list.push(...userNotifications);
+    list.push(...apiNotifications, ...userNotifications);
 
     return list
       .sort((a, b) => b.createdAt - a.createdAt)
       .map((item) => ({
         ...item,
-        read: readNotificationIds.includes(item.id),
+        read: Boolean(item.read) || readNotificationIds.includes(item.id),
       }));
-  }, [announcement, readNotificationIds, user.kycStatus, userNotifications]);
+  }, [
+    announcements,
+    apiNotifications,
+    readNotificationIds,
+    user.kycMessage,
+    user.kycStatus,
+    userNotifications,
+  ]);
 
+  const featuredAnnouncement = announcements.find(
+    (item) => !readNotificationIds.includes(item.id)
+  );
   const unreadCount = notifications.filter((item) => !item.read).length;
 
   const notificationCounts = useMemo(
@@ -675,7 +841,12 @@ const Dashboard = () => {
       all: notifications.length,
       unread: notifications.filter((item) => !item.read).length,
       account: notifications.filter((item) => item.type === 'account').length,
+      trading: notifications.filter((item) => item.type === 'trading').length,
+      deposit: notifications.filter((item) => item.type === 'deposit').length,
+      withdrawal: notifications.filter((item) => item.type === 'withdrawal').length,
       kyc: notifications.filter((item) => item.type === 'kyc').length,
+      support: notifications.filter((item) => item.type === 'support').length,
+      system: notifications.filter((item) => item.type === 'system').length,
       announcement: notifications.filter((item) => item.type === 'announcement').length,
     }),
     [notifications]
@@ -887,17 +1058,57 @@ const Dashboard = () => {
     .sort((a, b) => b.createdAt - a.createdAt)
     .slice(0, 12);
 
-  const markNotificationRead = (id) => {
-    if (!id || readNotificationIds.includes(id)) {
+  const markNotificationRead = async (id) => {
+    const item = notifications.find((notification) => notification.id === id);
+    if (!item || item.read) return;
+    setNotificationError('');
+    if (item.source === 'api') {
+      try {
+        await apiRequest(`/api/notifications/${encodeURIComponent(item.backendId)}/read`, {
+          method: 'PATCH',
+          headers: { Authorization: `Bearer ${getStoredAuthToken()}` },
+        });
+        setApiNotifications((current) =>
+          current.map((notification) =>
+            notification.id === id ? { ...notification, read: true } : notification
+          )
+        );
+      } catch (error) {
+        setNotificationError(error.message || 'Unable to mark this notification as read.');
+        return;
+      }
       return;
     }
-
-    setReadNotificationIds((prev) => [...prev, id]);
+    setReadNotificationIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
   };
 
-  const markAllRead = () => {
-    const allIds = notifications.map((item) => item.id);
-    setReadNotificationIds(allIds);
+  const markAllRead = async () => {
+    const unreadItems = notifications.filter((item) => !item.read);
+    const apiItems = unreadItems.filter((item) => item.source === 'api');
+    const results = await Promise.allSettled(
+      apiItems.map((item) =>
+        apiRequest(`/api/notifications/${encodeURIComponent(item.backendId)}/read`, {
+          method: 'PATCH',
+          headers: { Authorization: `Bearer ${getStoredAuthToken()}` },
+        })
+      )
+    );
+    const readApiIds = apiItems
+      .filter((_item, index) => results[index].status === 'fulfilled')
+      .map((item) => item.id);
+    const failedCount = results.filter((result) => result.status === 'rejected').length;
+    setApiNotifications((current) =>
+      current.map((item) => (readApiIds.includes(item.id) ? { ...item, read: true } : item))
+    );
+    const localIds = unreadItems
+      .filter((item) => item.source !== 'api')
+      .map((item) => item.id);
+    setReadNotificationIds((current) => [...new Set([...current, ...localIds])]);
+    setNotificationError(
+      failedCount
+        ? `Marked available updates as read. ${failedCount} notification(s) could not be updated.`
+        : ''
+    );
   };
 
   const handleLogout = async (event) => {
@@ -1098,19 +1309,46 @@ const Dashboard = () => {
           </header>
 
           <section className="dashboard-stack">
-            {announcement && (
+            {communicationError && (
+              <p className="dashboard-communication-error" role="status">
+                {communicationError}
+              </p>
+            )}
+
+            {featuredAnnouncement && (
               <div className="global-announcement">
-                <div>
+                <div className="global-announcement-copy">
                   <i className="fa fa-bullhorn" />
-                  <span>{announcement.message}</span>
+                  <span>
+                    <strong>{featuredAnnouncement.title}</strong>
+                    <span>{featuredAnnouncement.message}</span>
+                  </span>
                 </div>
-                <button type="button" onClick={() => markNotificationRead(announcement.id)}>
+                <button
+                  type="button"
+                  onClick={() => markNotificationRead(featuredAnnouncement.id)}
+                >
                   Mark Read
                 </button>
               </div>
             )}
 
-            {user.kycStatus !== 'verified' && (
+            {user.kycStatus === 'rejected' ? (
+              <div className="alert kyc-rejected-alert" role="alert">
+                <div className="kyc-rejected-heading">
+                  <i className="fas fa-shield-alt" aria-hidden="true" />
+                  <div>
+                    <div className="alert-title">Verification needs your attention</div>
+                    <p>Review the feedback below, then update and resubmit your documents.</p>
+                  </div>
+                </div>
+                <p className="kyc-rejection-feedback">
+                  {user.kycMessage ||
+                    'Your KYC submission was rejected. Open verification for details.'}
+                </p>
+                <NavLink to="/kyc">Review and resubmit</NavLink>
+              </div>
+            ) : user.kycStatus !== 'verified' ? (
               <div className="alert">
                 <div className="alert-title">Account verification pending</div>
                 <p>
@@ -1118,7 +1356,7 @@ const Dashboard = () => {
                 </p>
                 <NavLink to="/kyc">Upload Documents</NavLink>
               </div>
-            )}
+            ) : null}
 
             <section className="terminal-overview-grid" aria-label="Account overview">
               {[
@@ -1908,6 +2146,11 @@ const Dashboard = () => {
               </button>
             ))}
           </div>
+          {notificationError && (
+            <p className="notification-error" role="alert">
+              {notificationError}
+            </p>
+          )}
 
           <ul>
             {filteredNotifications.length === 0 && (

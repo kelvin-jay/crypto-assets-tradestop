@@ -419,3 +419,79 @@
     flex-direction: column;
   }
 }
+
+.kyc-admin-reviewed-actions > span {
+  min-width: 0;
+}
+
+.kyc-admin-review-message {
+  display: block;
+  margin-top: 6px;
+  color: #63728a;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.kyc-rejection-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid #f0d7cf;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #fffaf7, #fff4f1);
+}
+
+.kyc-rejection-form > div strong {
+  color: #5b2c2d;
+  font-size: .9rem;
+}
+
+.kyc-rejection-form > div p {
+  margin: 4px 0 0;
+  color: #8a6463;
+  font-size: .78rem;
+  line-height: 1.5;
+}
+
+.kyc-rejection-form label {
+  display: grid;
+  gap: 6px;
+  color: #4a586d;
+  font-size: .78rem;
+  font-weight: 750;
+}
+
+.kyc-rejection-form textarea {
+  width: 100%;
+  min-height: 82px;
+  resize: vertical;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #e3c9c4;
+  border-radius: 9px;
+  color: #344158;
+  background: #fff;
+  font: inherit;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.kyc-rejection-form textarea:focus-visible {
+  outline: 3px solid rgba(196, 74, 69, .2);
+  border-color: #c44a45;
+}
+
+.kyc-rejection-form label small {
+  justify-self: end;
+  color: #8792a2;
+  font-size: .68rem;
+  font-weight: 500;
+}
+
+.kyc-admin-btn.reject-submit {
+  justify-self: start;
+  margin: 0;
+  background: #a9363e;
+}

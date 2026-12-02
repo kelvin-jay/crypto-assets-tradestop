@@ -282,6 +282,8 @@
   color: #66748a;
   font-size: .8rem;
   line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 .kyc-status-footer {

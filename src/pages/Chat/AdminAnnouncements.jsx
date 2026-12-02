@@ -22,6 +22,7 @@ const AdminAnnouncements = () => {
 
   const load = async () => {
     setLoading(true);
+    setError('');
     try {
       const data = await apiRequest('/api/admin/announcements?page=1&limit=50', {
         headers: headers(),
@@ -77,12 +78,15 @@ const AdminAnnouncements = () => {
       !window.confirm(`${announcement.active ? 'Deactivate' : 'Activate'} “${announcement.title}”?`)
     )
       return;
+    setError('');
+    setMessage('');
     try {
       await apiRequest(`/api/admin/announcements/${announcement._id}`, {
         method: 'PATCH',
         headers: { ...headers(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ active: !announcement.active }),
       });
+      setMessage(`Announcement ${announcement.active ? 'deactivated' : 'activated'}.`);
       await load();
     } catch (requestError) {
       setError(requestError.message || 'Unable to update announcement.');

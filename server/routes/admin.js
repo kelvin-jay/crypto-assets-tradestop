@@ -1264,11 +1264,36 @@ router.post('/kyc/:submissionId/review', async (req, res) => {
     const status = String(req.body?.status || '');
     if (!['verified', 'rejected'].includes(status))
       return res.status(400).json({ error: 'KYC status must be verified or rejected.' });
+    let message = String(req.body?.message || '').trim();
+    if (status === 'rejected') {
+      const body = req.body || {};
+      const hasStructuredFeedback =
+        Object.hasOwn(body, 'rejectionReason') ||
+        Object.hasOwn(body, 'resubmissionInstructions');
+      if (hasStructuredFeedback) {
+        const reason = String(body.rejectionReason || '').trim();
+        const instructions = String(body.resubmissionInstructions || '').trim();
+        if (!reason || !instructions)
+          return res.status(400).json({
+            error: 'Provide both a rejection reason and resubmission instructions.',
+          });
+        if (reason.length > 300 || instructions.length > 600)
+          return res.status(400).json({ error: 'KYC review feedback exceeds the allowed length.' });
+        message = `Reason for rejection:\n${reason}\n\nWhat to do next:\n${instructions}`;
+      }
+      if (!message) {
+        return res.status(400).json({ error: 'A rejection reason and next steps are required.' });
+      }
+      if (message.length > 1000)
+        return res.status(400).json({ error: 'KYC review feedback exceeds the allowed length.' });
+    } else {
+      message = (message || 'Your identity verification was approved.').slice(0, 1000);
+    }
     const kyc = await KYCSubmission.findById(req.params.submissionId);
     if (!kyc) return res.status(404).json({ error: 'KYC submission not found.' });
     const previousState = { status: kyc.kycStatus, message: kyc.kycMessage };
     kyc.kycStatus = status;
-    kyc.kycMessage = String(req.body?.message || '').slice(0, 1000);
+    kyc.kycMessage = message;
     await kyc.save();
     const user = await User.findOneAndUpdate(
       { email: kyc.email },
@@ -1282,17 +1307,23 @@ router.post('/kyc/:submissionId/review', async (req, res) => {
       previousState,
       newState: { status, message: kyc.kycMessage },
     });
+    let notificationWarning = '';
     if (user) {
-      await Notification.create({
-        user: user._id,
-        type: 'kyc',
-        title: `KYC ${status}`,
-        message:
-          status === 'verified'
-            ? 'Your identity verification was approved.'
-            : `Your identity verification requires attention. ${kyc.kycMessage}`,
-        metadata: { kycId: String(kyc._id), status },
-      });
+      try {
+        await Notification.create({
+          user: user._id,
+          type: 'kyc',
+          title: `KYC ${status}`,
+          message:
+            status === 'verified'
+              ? 'Your identity verification was approved.'
+              : `Your identity verification requires attention. ${kyc.kycMessage}`,
+          metadata: { kycId: String(kyc._id), status },
+        });
+      } catch (error) {
+        console.error('Unable to create KYC review notification.', error);
+        notificationWarning = 'The review was saved, but the dashboard notification could not be created.';
+      }
     }
     return res.json({
       submission: {
@@ -1301,6 +1332,7 @@ router.post('/kyc/:submissionId/review', async (req, res) => {
         kycStatus: kyc.kycStatus,
         kycMessage: kyc.kycMessage,
       },
+      warning: notificationWarning,
     });
   } catch {
     return res.status(400).json({ error: 'Unable to review KYC submission.' });

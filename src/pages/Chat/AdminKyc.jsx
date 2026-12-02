@@ -18,6 +18,9 @@ const AdminKYC = () => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [noteInput, setNoteInput] = useState({});
+  const [rejectingEmail, setRejectingEmail] = useState('');
+  const [rejectionReason, setRejectionReason] = useState('');
+  const [resubmissionInstructions, setResubmissionInstructions] = useState('');
   const [actionLoading, setActionLoading] = useState({});
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -69,11 +72,16 @@ const AdminKYC = () => {
 
   // Approve or reject KYC
   const handleKYCAction = async (kyc, status) => {
-    const message =
-      status === 'rejected' ? prompt('Enter rejection reason:') : 'Your KYC has been verified!';
-    if (message === null) return;
-    if (!window.confirm(`${status === 'verified' ? 'Approve' : 'Reject'} KYC for ${kyc.email}?`))
-      return;
+    if (
+      status === 'rejected' &&
+      (!rejectionReason.trim() || !resubmissionInstructions.trim())
+    ) {
+      setError('Add a rejection reason and resubmission instructions before rejecting this case.');
+      return false;
+    }
+    if (status === 'verified' && !window.confirm(`Approve KYC for ${kyc.email}?`)) return false;
+    if (status === 'rejected' && !window.confirm(`Reject KYC for ${kyc.email} and send the guidance below?`))
+      return false;
     setActionLoading((prev) => ({ ...prev, [kyc.email]: true }));
     setError('');
     setNotice('');
@@ -81,17 +89,41 @@ const AdminKYC = () => {
       const res = await fetch(`${API_BASE}/api/admin/kyc/${kyc._id}/review`, {
         method: 'POST',
         headers: { ...authHeaders(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status, message }),
+        body: JSON.stringify({
+          status,
+          message: status === 'verified' ? 'Your identity verification was approved.' : undefined,
+          rejectionReason: status === 'rejected' ? rejectionReason.trim() : undefined,
+          resubmissionInstructions:
+            status === 'rejected' ? resubmissionInstructions.trim() : undefined,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'KYC review failed.');
       setKycList(await fetchKYCList());
-      setNotice(`KYC for ${kyc.email} was ${status}.`);
+      setNotice(
+        data.warning
+          ? `KYC for ${kyc.email} was ${status}. ${data.warning}`
+          : `KYC for ${kyc.email} was ${status}.`
+      );
+      setRejectingEmail('');
+      setRejectionReason('');
+      setResubmissionInstructions('');
+      return true;
     } catch (requestError) {
       setError(requestError.message || 'KYC review failed.');
+      return false;
     } finally {
       setActionLoading((prev) => ({ ...prev, [kyc.email]: false }));
     }
+  };
+
+  const handleRejectSubmit = async (event, kyc) => {
+    event.preventDefault();
+    if (!rejectionReason.trim() || !resubmissionInstructions.trim()) {
+      setError('Provide both the reason for rejection and the steps needed to complete verification.');
+      return;
+    }
+    await handleKYCAction(kyc, 'rejected');
   };
 
   // Save admin note
@@ -359,16 +391,72 @@ const AdminKYC = () => {
                       <button
                         className="kyc-admin-btn reject"
                         disabled={actionLoading[kyc.email] || clearingReviewed}
-                        onClick={() => handleKYCAction(kyc, 'rejected')}
+                        aria-expanded={rejectingEmail === kyc.email}
+                        onClick={() => {
+                          setError('');
+                          setRejectingEmail((current) =>
+                            current === kyc.email ? '' : kyc.email
+                          );
+                          setRejectionReason('');
+                          setResubmissionInstructions('');
+                        }}
                       >
-                        Reject
+                        {rejectingEmail === kyc.email ? 'Cancel' : 'Reject'}
                       </button>
                     </>
+                  )}
+                  {rejectingEmail === kyc.email && kyc.kycStatus === 'pending' && (
+                    <form
+                      className="kyc-rejection-form"
+                      onSubmit={(event) => handleRejectSubmit(event, kyc)}
+                    >
+                      <div>
+                        <strong>Send clear review feedback</strong>
+                        <p>
+                          The applicant will see both fields on their dashboard and verification
+                          page.
+                        </p>
+                      </div>
+                      <label>
+                        Reason for rejection
+                        <textarea
+                          value={rejectionReason}
+                          onChange={(event) => setRejectionReason(event.target.value)}
+                          maxLength={300}
+                          rows={3}
+                          placeholder="Explain what could not be verified."
+                          required
+                        />
+                        <small>{rejectionReason.length}/300</small>
+                      </label>
+                      <label>
+                        What to do next
+                        <textarea
+                          value={resubmissionInstructions}
+                          onChange={(event) => setResubmissionInstructions(event.target.value)}
+                          maxLength={600}
+                          rows={3}
+                          placeholder="List the document or corrections needed to complete verification."
+                          required
+                        />
+                        <small>{resubmissionInstructions.length}/600</small>
+                      </label>
+                      <button
+                        type="submit"
+                        className="kyc-admin-btn reject-submit"
+                        disabled={actionLoading[kyc.email] || clearingReviewed}
+                      >
+                        {actionLoading[kyc.email] ? 'Sending guidance…' : 'Reject and notify user'}
+                      </button>
+                    </form>
                   )}
                   {kyc.kycStatus !== 'pending' && (
                     <div className="kyc-admin-reviewed-actions">
                       <span>
-                        <b>Admin Message:</b> {kyc.kycMessage}
+                        <b>Message sent to applicant:</b>
+                        <span className="kyc-admin-review-message">
+                          {kyc.kycMessage || 'No review message was recorded.'}
+                        </span>
                       </span>
                       <button
                         type="button"

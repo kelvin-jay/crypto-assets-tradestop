@@ -26,7 +26,7 @@ router.get('/', async (req, res) => {
 router.patch('/:notificationId/read', async (req, res) => {
   try {
     const notification = await Notification.findOneAndUpdate(
-      { _id: req.params.notificationId, user: req.user._id, readAt: null },
+      { _id: req.params.notificationId, user: req.user._id },
       { $set: { readAt: new Date() } },
       { returnDocument: 'after' }
     ).lean();
