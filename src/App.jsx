@@ -18,7 +18,7 @@ import Dashboard from './pages/Chat/Dashboard';
 import { getCurrentUser } from './lib/mongoCompat/shared';
 import AdminDashboard from './pages/Chat/AdminDashboard';
 import EarnPopUp from './pages/Home/EarnPopUp';
-import Deposit from './pages/chat/Deposit';
+import Deposit from './pages/Chat/Deposit';
 import AOS from 'aos';
 import 'aos/dist/aos.css';
 import UpgradeAccount from './pages/Chat/UpgradeAccount';

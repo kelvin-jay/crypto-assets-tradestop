@@ -1,5 +1,4 @@
 import React from 'react';
-import { MotionItem, MotionStagger } from './MotionSection';
 import './CopyTradingShowcase.css';
 
 const CopyTradingShowcase = ({ traders = [] }) => {
@@ -16,19 +15,17 @@ const CopyTradingShowcase = ({ traders = [] }) => {
           </p>
         </div>
 
-        <img
-          src="/assets/section-copy.svg"
-          alt="Copy trading showcase"
-          className="section-banner"
-        />
-
         {featuredTraders.length > 0 ? (
-          <MotionStagger className="copy-grid">
-            {featuredTraders.map((trader) => {
+          <div className="copy-grid">
+            {featuredTraders.map((trader, index) => {
               const hasStatistics = Number(trader.totalTrades) > 0;
 
               return (
-                <MotionItem key={trader._id}>
+                <div
+                  key={trader._id}
+                  data-aos="fade-up"
+                  data-aos-delay={index * 100}
+                >
                   <article className="card copy-card">
                     {trader.avatarUrl && (
                       <img
@@ -75,10 +72,10 @@ const CopyTradingShowcase = ({ traders = [] }) => {
                       Start Copy
                     </button>
                   </article>
-                </MotionItem>
+                </div>
               );
             })}
-          </MotionStagger>
+          </div>
         ) : (
           <p className="empty-state">
             Trader profiles are currently being prepared.

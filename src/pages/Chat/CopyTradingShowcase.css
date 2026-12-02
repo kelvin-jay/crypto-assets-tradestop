@@ -4,13 +4,6 @@
   gap: 12px;
 }
 
-.section-banner {
-  width: 100%;
-  border-radius: 14px;
-  border: 1px solid var(--border);
-  margin-bottom: 14px;
-}
-
 .copy-card {
   padding: 16px;
 }
