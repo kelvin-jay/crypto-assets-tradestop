@@ -2,7 +2,7 @@ import React, { useContext } from 'react';
 import { Link } from 'react-router-dom';
 import { FiArrowUpRight } from 'react-icons/fi';
 import Navbar from '../../components/Navbar/Navbar';
-import { CoinContext } from '../../context/CoinContext';
+import { CoinContext } from '../../context/coinContext';
 import '../MarketingPages.css';
 import './Trading.css';
 

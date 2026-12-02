@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
 import { BrowserRouter } from 'react-router-dom'
-import CoinContextProvider from './context/CoinContext.jsx'
+import CoinContextProvider from './context/coinContext.jsx'
 import { ThemeProvider } from './context/ThemeContext.jsx'
 import "react-responsive-carousel/lib/styles/carousel.min.css";
 

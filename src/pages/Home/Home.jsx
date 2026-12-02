@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useState } from 'react';
 import './Home.css';
 import Navbar from '../../components/Navbar/Navbar'
-import { CoinContext } from '../../context/CoinContext';
+import { CoinContext } from '../../context/coinContext';
 import { Link } from 'react-router-dom';
 import { FiArrowDown, FiArrowUpRight, FiSearch } from 'react-icons/fi';
 import Testimonies from './Testimonies';

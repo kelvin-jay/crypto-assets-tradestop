@@ -1,7 +1,7 @@
 import React, { useContext, useState, useEffect } from 'react';
 import './Navbar.css';
 import logoMark from '../../assets/logo-mark.svg';
-import { CoinContext } from '../../context/CoinContext';
+import { CoinContext } from '../../context/coinContext';
 import { Link, NavLink } from 'react-router-dom';
 import TradingViewTickerTape from '../TradingViewTickerTape';
 
