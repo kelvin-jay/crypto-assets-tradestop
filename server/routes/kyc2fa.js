@@ -6,6 +6,7 @@ import cors from 'cors';
 import path from 'path';
 import fs from 'fs';
 import KYCSubmission from '../models/KYCSubmission.js';
+import User from '../models/User.js';
 import User2FASecret from '../models/User2FASecret.js';
 import { requireAuth } from '../db/middleware/auth.js';
 import { decryptSensitiveValue, encryptSensitiveValue } from '../services/SensitiveFieldService.js';
@@ -138,10 +139,15 @@ router.post(
 
       const identityDocumentFile = identityDocument?.path || null;
       const proofOfAddressFile = proofOfAddress?.path || null;
+      const hasExistingIdentityDocument =
+        existing?.driversLicenseFile &&
+        fs.existsSync(path.resolve(process.cwd(), existing.driversLicenseFile));
       const hasCurrentProofOfAddress =
-        existing?.documentWorkflowVersion >= 2 && existing?.sscFile;
+        existing?.documentWorkflowVersion >= 2 &&
+        existing?.sscFile &&
+        fs.existsSync(path.resolve(process.cwd(), existing.sscFile));
       if (
-        !(identityDocumentFile || existing?.driversLicenseFile) ||
+        !(identityDocumentFile || hasExistingIdentityDocument) ||
         !(proofOfAddressFile || hasCurrentProofOfAddress)
       ) {
         removeUploadedFiles();
@@ -179,9 +185,13 @@ router.post(
       kycDoc.sscFile = proofOfAddressFile || kycDoc.sscFile;
       kycDoc.kycStatus = 'pending';
       kycDoc.kycMessage = '';
-      kycDoc.date = new Date().toISOString();
+      const submittedAt = new Date();
+      kycDoc.date = submittedAt.toISOString();
       await kycDoc.save();
       await KYCSubmission.collection.updateOne({ _id: kycDoc._id }, { $unset: { ssn: '' } });
+      await User.findByIdAndUpdate(req.user._id, {
+        $set: { kycStatus: 'pending', kycUpdatedAt: submittedAt },
+      });
 
       res.json({
         success: true,

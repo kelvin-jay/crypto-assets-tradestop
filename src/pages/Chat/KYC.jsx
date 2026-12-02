@@ -1,4 +1,4 @@
-import { useCallback, useState, useEffect } from 'react';
+import { useCallback, useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getCurrentUser, getStoredAuthToken } from '../../lib/mongoCompat/shared';
 import KYCStatus from './KYCStatus';
@@ -17,6 +17,11 @@ const KYC = () => {
   const [checking, setChecking] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [refreshError, setRefreshError] = useState('');
+  const [isResubmitting, setIsResubmitting] = useState(false);
+  const [resubmissionData, setResubmissionData] = useState(null);
+  const [resubmissionMessage, setResubmissionMessage] = useState('');
+  const resubmissionActiveRef = useRef(false);
+  const statusRequestIdRef = useRef(0);
 
   const loadKycStatus = useCallback(async ({ showLoading = true } = {}) => {
     if (!email) {
@@ -27,11 +32,17 @@ const KYC = () => {
       setChecking(true);
       setLoadError('');
     }
+    const requestId = ++statusRequestIdRef.current;
     try {
       const response = await fetch(`${API_BASE}/kyc/status/${encodeURIComponent(email)}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (response.status === 404) {
+        if (
+          requestId !== statusRequestIdRef.current ||
+          (resubmissionActiveRef.current && !showLoading)
+        )
+          return;
         setKycData(null);
         setLoadError('');
         setRefreshError('');
@@ -39,15 +50,25 @@ const KYC = () => {
       }
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Unable to load your verification status.');
+      if (
+        requestId !== statusRequestIdRef.current ||
+        (resubmissionActiveRef.current && !showLoading)
+      )
+        return;
       setKycData(data);
       setLoadError('');
       setRefreshError('');
     } catch (error) {
+      if (
+        requestId !== statusRequestIdRef.current ||
+        (resubmissionActiveRef.current && !showLoading)
+      )
+        return;
       const message = error.message || 'Unable to load your verification status.';
       if (showLoading) setLoadError(message);
       else setRefreshError('Unable to refresh your verification status. Retrying automatically.');
     } finally {
-      if (showLoading) setChecking(false);
+      if (showLoading && requestId === statusRequestIdRef.current) setChecking(false);
     }
   }, [email, token]);
 
@@ -56,7 +77,7 @@ const KYC = () => {
   }, [loadKycStatus]);
 
   useEffect(() => {
-    if (!email) return undefined;
+    if (!email || isResubmitting) return undefined;
     const refresh = () => loadKycStatus({ showLoading: false });
     const refreshWhenVisible = () => {
       if (document.visibilityState === 'visible') refresh();
@@ -69,7 +90,25 @@ const KYC = () => {
       window.removeEventListener('focus', refresh);
       document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
-  }, [email, loadKycStatus]);
+  }, [email, isResubmitting, loadKycStatus]);
+
+  const beginResubmission = () => {
+    statusRequestIdRef.current += 1;
+    resubmissionActiveRef.current = true;
+    setResubmissionData(kycData);
+    setResubmissionMessage(kycData?.kycMessage || '');
+    setRefreshError('');
+    setIsResubmitting(true);
+    setKycData(null);
+  };
+
+  const handleSubmitted = async () => {
+    resubmissionActiveRef.current = false;
+    setIsResubmitting(false);
+    setResubmissionData(null);
+    setResubmissionMessage('');
+    await loadKycStatus();
+  };
 
   if (!email) {
     return (
@@ -115,7 +154,7 @@ const KYC = () => {
         <KYCStatus
           userEmail={email}
           refreshError={refreshError}
-          onResubmit={() => setKycData(null)}
+          onResubmit={beginResubmission}
         />
       </div>
     );
@@ -126,7 +165,10 @@ const KYC = () => {
       email={email}
       navigate={navigate}
       refreshError={refreshError}
-      onSubmitted={loadKycStatus}
+      onSubmitted={handleSubmitted}
+      isResubmission={isResubmitting}
+      initialData={resubmissionData}
+      resubmissionMessage={resubmissionMessage}
     />
   );
 };

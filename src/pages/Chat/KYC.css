@@ -352,6 +352,28 @@
   line-height: 1.55;
 }
 
+.kyc-resubmission-feedback {
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid #f0d7cf;
+  border-radius: 12px;
+  background: #fff8f4;
+}
+
+.kyc-resubmission-feedback strong {
+  color: #8d3436;
+  font-size: .78rem;
+}
+
+.kyc-resubmission-feedback p {
+  margin: 6px 0 0;
+  color: #705554;
+  font-size: .79rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
 .kyc-form {
   padding-top: 23px;
 }

@@ -30,14 +30,24 @@ const documentTypes = [
   { value: 'drivers_license', label: "Driver's license" },
 ];
 
-const KYCForm = ({ email, navigate, onSubmitted, refreshError }) => {
+const KYCForm = ({
+  email,
+  navigate,
+  onSubmitted,
+  refreshError,
+  isResubmission = false,
+  initialData = null,
+  resubmissionMessage = '',
+}) => {
   const [step, setStep] = useState(0);
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [dob, setDob] = useState('');
-  const [country, setCountry] = useState('');
-  const [address, setAddress] = useState('');
-  const [identityDocumentType, setIdentityDocumentType] = useState('');
+  const [fullName, setFullName] = useState(initialData?.fullName || '');
+  const [phone, setPhone] = useState(initialData?.phone || '');
+  const [dob, setDob] = useState(initialData?.dob || '');
+  const [country, setCountry] = useState(initialData?.country || '');
+  const [address, setAddress] = useState(initialData?.address || '');
+  const [identityDocumentType, setIdentityDocumentType] = useState(
+    initialData?.identityDocumentType || ''
+  );
   const [identityDocument, setIdentityDocument] = useState(null);
   const [proofOfAddress, setProofOfAddress] = useState(null);
   const [formError, setFormError] = useState('');
@@ -183,9 +193,15 @@ const KYCForm = ({ email, navigate, onSubmitted, refreshError }) => {
         <main className="kyc-main">
           <div className="kyc-heading-row">
             <div>
-              <span className="kyc-eyebrow">IDENTITY CHECK · ABOUT 4 MINUTES</span>
-              <h1>Verify your account</h1>
-              <p>Complete a few steps to help us protect your account and meet verification requirements.</p>
+              <span className="kyc-eyebrow">
+                {isResubmission ? 'KYC RESUBMISSION · ABOUT 4 MINUTES' : 'IDENTITY CHECK · ABOUT 4 MINUTES'}
+              </span>
+              <h1>{isResubmission ? 'Update your verification' : 'Verify your account'}</h1>
+              <p>
+                {isResubmission
+                  ? 'Review the feedback, correct your details, and upload the updated documents for another review.'
+                  : 'Complete a few steps to help us protect your account and meet verification requirements.'}
+              </p>
             </div>
             <div className="kyc-review-promise">
               <span className="kyc-promise-icon"><FaClock aria-hidden="true" /></span>
@@ -243,6 +259,13 @@ const KYCForm = ({ email, navigate, onSubmitted, refreshError }) => {
                       : 'Upload clear, current documents. We accept JPG, PNG, WEBP, and PDF files up to 5 MB.'}</p>
                 </div>
               </div>
+
+              {isResubmission && resubmissionMessage && (
+                <div className="kyc-resubmission-feedback" role="note">
+                  <strong>Review feedback to address</strong>
+                  <p>{resubmissionMessage}</p>
+                </div>
+              )}
 
               <form className="kyc-form" onSubmit={step === steps.length - 1 ? handleSubmit : (event) => {
                 event.preventDefault();
@@ -379,7 +402,11 @@ const KYCForm = ({ email, navigate, onSubmitted, refreshError }) => {
                     </button>
                   ) : (
                     <button className="kyc-primary-btn" type="submit" disabled={submitting}>
-                      {submitting ? 'Submitting securely…' : 'Submit for review'}
+                      {submitting
+                        ? 'Submitting securely…'
+                        : isResubmission
+                          ? 'Resubmit for review'
+                          : 'Submit for review'}
                       {!submitting && <FaArrowRight aria-hidden="true" />}
                     </button>
                   )}
@@ -403,6 +430,16 @@ KYCForm.propTypes = {
   navigate: PropTypes.func.isRequired,
   onSubmitted: PropTypes.func,
   refreshError: PropTypes.string,
+  isResubmission: PropTypes.bool,
+  initialData: PropTypes.shape({
+    fullName: PropTypes.string,
+    phone: PropTypes.string,
+    dob: PropTypes.string,
+    country: PropTypes.string,
+    address: PropTypes.string,
+    identityDocumentType: PropTypes.string,
+  }),
+  resubmissionMessage: PropTypes.string,
 };
 
 export default KYCForm;
