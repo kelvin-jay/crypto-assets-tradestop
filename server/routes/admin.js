@@ -43,6 +43,12 @@ import {
 import { calculatePositionPnl } from '../services/TradingService.js';
 import { defaultTradingSettings } from '../services/TradingSettingsService.js';
 import { networksByCurrency } from '../services/UpgradePaymentConfig.js';
+import {
+  getUploadMimeType,
+  isSupportedAttachmentMimeType,
+  resolveUploadPath,
+  uploadsRoot,
+} from '../services/UploadStorage.js';
 
 const router = express.Router();
 const validStatuses = new Set(['active', 'suspended', 'locked']);
@@ -55,11 +61,9 @@ const parseNonNegativeAmount = (value) => {
   return Number.isFinite(amount) && amount >= 0 ? amount : null;
 };
 
-const supportUploadsRoot = path.resolve(process.cwd(), 'uploads');
-fs.mkdirSync(supportUploadsRoot, { recursive: true });
 const supportUpload = multer({
   storage: multer.diskStorage({
-    destination: (_req, _file, cb) => cb(null, supportUploadsRoot),
+    destination: (_req, _file, cb) => cb(null, uploadsRoot),
     filename: (_req, file, cb) => {
       const ext = path.extname(file.originalname || '').toLowerCase().slice(0, 10);
       cb(null, `support-${crypto.randomUUID()}${ext}`);
@@ -67,11 +71,9 @@ const supportUpload = multer({
   }),
   limits: { fileSize: 8 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    const allowed = new Set([
-      'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif',
-      'application/pdf', 'text/plain',
-    ]);
-    if (!allowed.has(file.mimetype)) return cb(new Error('Only images, PDF files, and text files are allowed.'));
+    if (!isSupportedAttachmentMimeType(file.mimetype)) {
+      return cb(new Error('Attach a supported image, PDF, text, or Office document.'));
+    }
     cb(null, true);
   },
 });
@@ -90,8 +92,12 @@ const sendSupportAttachment = (res, absolutePath, attachment) => {
   const originalName = String(attachment.originalName || attachment.filename || 'support-attachment');
   const safeName = originalName.replace(/[\r\n\"\\]/g, '_').replace(/[^\x20-\x7E]/g, '_');
   const encodedName = encodeURIComponent(originalName).replace(/[!'()*]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
-  res.setHeader('Content-Type', attachment.mimetype || 'application/octet-stream');
-  res.setHeader('Content-Disposition', `inline; filename=\"${safeName}\"; filename*=UTF-8''${encodedName}`);
+  const mimetype = attachment.mimetype || 'application/octet-stream';
+  const inline = mimetype.startsWith('image/') || mimetype === 'application/pdf' || mimetype.startsWith('text/');
+  res.setHeader('Content-Type', mimetype);
+  res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename=\"${safeName}\"; filename*=UTF-8''${encodedName}`);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'private, no-store');
   return res.sendFile(absolutePath);
 };
 
@@ -1360,17 +1366,11 @@ router.patch('/kyc/:submissionId/note', async (req, res) => {
 });
 
 const removeKycDocuments = (kyc) => {
-  const uploadsRoot = path.resolve(process.cwd(), 'uploads');
   const warnings = [];
   for (const field of ['driversLicenseFile', 'sscFile']) {
     if (!kyc[field]) continue;
-    const absolutePath = path.resolve(process.cwd(), kyc[field]);
-    const relativePath = path.relative(uploadsRoot, absolutePath);
-    if (relativePath.startsWith('..') || path.isAbsolute(relativePath)) {
-      warnings.push(`${field}: stored path is outside the uploads directory.`);
-      continue;
-    }
-    if (!fs.existsSync(absolutePath)) continue;
+    const absolutePath = resolveUploadPath(kyc[field]);
+    if (!absolutePath) continue;
     try {
       fs.unlinkSync(absolutePath);
     } catch (error) {
@@ -1564,14 +1564,8 @@ router.get('/kyc/:submissionId/document/:field', async (req, res) => {
     if (!field) return res.status(404).json({ error: 'Document not found.' });
     const kyc = await KYCSubmission.findById(req.params.submissionId).select(field).lean();
     if (!kyc?.[field]) return res.status(404).json({ error: 'Document not found.' });
-    const uploadsRoot = path.resolve(process.cwd(), 'uploads');
-    const absolutePath = path.resolve(process.cwd(), kyc[field]);
-    const relativePath = path.relative(uploadsRoot, absolutePath);
-    if (
-      relativePath.startsWith('..') ||
-      path.isAbsolute(relativePath) ||
-      !fs.existsSync(absolutePath)
-    ) {
+    const absolutePath = resolveUploadPath(kyc[field]);
+    if (!absolutePath) {
       return res.status(404).json({ error: 'Document not found.' });
     }
     await writeAdminAuditLog(req, {
@@ -1581,6 +1575,8 @@ router.get('/kyc/:submissionId/document/:field', async (req, res) => {
       newState: { documentField: req.params.field },
     });
     res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Type', getUploadMimeType(absolutePath));
     return res.sendFile(absolutePath);
   } catch {
     return res.status(400).json({ error: 'Unable to open KYC document.' });
@@ -2670,9 +2666,8 @@ router.get('/support/:conversationId/attachments/:messageId', async (req, res) =
     if (!conversation) return res.status(404).json({ error: 'Support conversation not found.' });
     const message = conversation.messages.find((item) => String(item._id) === String(req.params.messageId));
     if (!message?.attachment?.storagePath) return res.status(404).json({ error: 'Attachment not found.' });
-    const absolutePath = path.resolve(message.attachment.storagePath);
-    const relative = path.relative(supportUploadsRoot, absolutePath);
-    if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative) || !fs.existsSync(absolutePath)) return res.status(404).json({ error: 'Attachment not found.' });
+    const absolutePath = resolveUploadPath(message.attachment.storagePath);
+    if (!absolutePath) return res.status(404).json({ error: 'Attachment not found.' });
     return sendSupportAttachment(res, absolutePath, message.attachment);
   } catch {
     return res.status(400).json({ error: 'Unable to open attachment.' });

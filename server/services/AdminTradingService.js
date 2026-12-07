@@ -155,7 +155,7 @@ const closePosition = async (
         referenceType: 'position',
         referenceId: String(position._id),
         idempotencyKey: `position:${position._id}:close-fee`,
-        description: 'Demo position close fee.',
+        description: 'Position close fee.',
         performedBy: actorId,
       });
 

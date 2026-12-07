@@ -1,127 +1,71 @@
-import React, { useRef, useState, useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import './Preloader.css';
 
 function Preloader() {
-  const [circlePos, setCirclePos] = useState({
-    x: window.innerWidth / 2,
-    y: window.innerHeight / 2,
-  });
-  const [mouse, setMouse] = useState({
-    x: window.innerWidth / 2,
-    y: window.innerHeight / 2,
-  });
-  const [dotPull, setDotPull] = useState({ x: 0, y: 0 });
-  const [hovering, setHovering] = useState(false);
-  const requestRef = useRef();
+  const cursorRef = useRef(null);
+  const positionRef = useRef({ x: -100, y: -100 });
+  const targetRef = useRef({ x: -100, y: -100 });
+  const frameRef = useRef(null);
 
-  // Animate the circle to follow the mouse/touch
   useEffect(() => {
+    const cursor = cursorRef.current;
+    if (!cursor) return undefined;
+
     const animate = () => {
-      const dx = mouse.x - circlePos.x;
-      const dy = mouse.y - circlePos.y;
-      const spring = 0.18;
-      const newCircle = {
-        x: circlePos.x + dx * spring,
-        y: circlePos.y + dy * spring,
-      };
-      setCirclePos(newCircle);
+      const position = positionRef.current;
+      const target = targetRef.current;
+      position.x += (target.x - position.x) * 0.22;
+      position.y += (target.y - position.y) * 0.22;
+      cursor.style.transform = `translate3d(${position.x - 30}px, ${position.y - 30}px, 0)`;
 
-      // Dot pull: unlimited distance in direction of mouse/touch
-      let pull = { x: 0, y: 0 };
-      if (dx !== 0 || dy !== 0) {
-        pull = { x: dx, y: dy };
+      if (Math.abs(target.x - position.x) > 0.15 || Math.abs(target.y - position.y) > 0.15) {
+        frameRef.current = window.requestAnimationFrame(animate);
+      } else {
+        frameRef.current = null;
       }
-      setDotPull(pull);
-
-      requestRef.current = requestAnimationFrame(animate);
-    };
-    requestRef.current = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(requestRef.current);
-    // eslint-disable-next-line
-  }, [mouse.x, mouse.y, circlePos.x, circlePos.y]);
-
-  // Mouse and touch events
-  useEffect(() => {
-    const handleMouseMove = (e) => {
-      setMouse({ x: e.clientX, y: e.clientY });
-      setHovering(true);
-      setCirclePos({
-        x: e.clientX,
-        y: e.clientY,
-      });
-      setDotPull({ x: 0, y: 0 });
-    };
-    const handleMouseLeave = () => {
-      setHovering(false);
-      setMouse({
-        x: window.innerWidth / 2,
-        y: window.innerHeight / 2,
-      });
     };
 
-    // Touch support
-   const handleTouchMove = (e) => {
-  if (e.touches && e.touches.length > 0) {
-    const touch = e.touches[0];
-    setMouse({ x: touch.clientX, y: touch.clientY });
-    setHovering(true);
-    // Do NOT setCirclePos or setDotPull here!
-  }
-};
-    const handleTouchEnd = () => {
-      setHovering(false);
-      setMouse({
-        x: window.innerWidth / 2,
-        y: window.innerHeight / 2,
-      });
+    const handlePointerMove = (event) => {
+      targetRef.current = { x: event.clientX, y: event.clientY };
+      cursor.classList.add('is-visible');
+      if (frameRef.current === null) {
+        frameRef.current = window.requestAnimationFrame(animate);
+      }
     };
 
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseleave', handleMouseLeave);
-    window.addEventListener('touchmove', handleTouchMove);
-    window.addEventListener('touchend', handleTouchEnd);
+    const hideCursor = () => {
+      cursor.classList.remove('is-visible');
+      if (frameRef.current !== null) {
+        window.cancelAnimationFrame(frameRef.current);
+        frameRef.current = null;
+      }
+    };
+    const handlePointerUp = (event) => {
+      if (event.pointerType === 'touch') hideCursor();
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('pointerleave', hideCursor);
+    window.addEventListener('pointercancel', hideCursor);
+    window.addEventListener('pointerup', handlePointerUp);
 
     return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseleave', handleMouseLeave);
-      window.removeEventListener('touchmove', handleTouchMove);
-      window.removeEventListener('touchend', handleTouchEnd);
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerleave', hideCursor);
+      window.removeEventListener('pointercancel', hideCursor);
+      window.removeEventListener('pointerup', handlePointerUp);
+      if (frameRef.current !== null) {
+        window.cancelAnimationFrame(frameRef.current);
+      }
     };
   }, []);
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        left: 0,
-        top: 0,
-        width: '100vw',
-        height: '100vh',
-        pointerEvents: 'none',
-        zIndex: 9999,
-      }}
-    >
-      <div
-        className="preloader"
-        style={{
-          position: 'absolute',
-          left: circlePos.x,
-          top: circlePos.y,
-          transform: 'translate(-50%, -50%)',
-          pointerEvents: 'none',
-          userSelect: 'none',
-        }}
-      >
-        <div className="circle">
-          <div
-            className="dot"
-            style={{
-              transform: `translate(-50%, -50%) translate(${dotPull.x}px, ${dotPull.y}px)`,
-              transition: hovering ? 'none' : 'transform 0.3s cubic-bezier(.68,-0.55,.27,1.55)',
-            }}
-          ></div>
-        </div>
-      </div>
+    <div ref={cursorRef} className="preloader" aria-hidden="true">
+      <span className="preloader__orbit preloader__orbit--outer" />
+      <span className="preloader__orbit preloader__orbit--inner" />
+      <span className="preloader__pulse" />
+      <span className="preloader__core" />
     </div>
   );
 }

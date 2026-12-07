@@ -1,214 +1,663 @@
-.purchase-bg {
+.purchase-page {
   min-height: 100vh;
-  background: linear-gradient(135deg, #e0e7ff 0%, #c2e9fb 100%);
-  /* background-image: url('https://images.unsplash.com/photo-1518544801345-7e9b1b8b8c5a?auto=format&fit=crop&w=1200&q=80'); */
-  background-size: cover;
-  background-blend-mode: lighten;
-  padding: 0;
+  padding: clamp(20px, 4vw, 48px) 20px 72px;
+  color: #0b1c34;
+  background:
+    radial-gradient(circle at 8% 0%, rgba(85, 185, 255, 0.13), transparent 32%),
+    radial-gradient(circle at 96% 8%, rgba(84, 223, 197, 0.14), transparent 28%),
+    linear-gradient(180deg, #f3f7ff 0%, #eaf1fa 100%);
+  font-family: Manrope, "Segoe UI", Arial, sans-serif;
 }
-.purchase-trade-container {
-  max-width: 950px;
+
+.purchase-shell {
+  width: min(100%, 1120px);
   margin: 0 auto;
-  padding: 36px 16px 48px 16px;
-  font-family: 'Segoe UI', Arial, sans-serif;
-  position: relative;
 }
-.back-btn {
-  background: none;
-  border: none;
-  color: #007bff;
-  font-size: 1.1em;
+
+.purchase-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 0;
+  margin-bottom: 20px;
+  border: 0;
+  background: transparent;
+  color: #315777;
+  font: inherit;
+  font-weight: 700;
   cursor: pointer;
-  margin-top: 30px;
-  transition: color 0.2s;
-  font-weight: 500;
+  transition: color 160ms ease;
 }
-.back-btn:hover {
-  color: #0056b3;
-  text-decoration: underline;
+
+.purchase-back-btn:hover {
+  color: #087c9d;
 }
-.purchase-trade-container h1 {
-  text-align: center;
-  margin-bottom: 24px;
-  color: #222;
-  font-size: 2.2em;
-  letter-spacing: 1px;
-}
-.beautiful-card {
-  background: rgba(255,255,255,0.97);
-  border-radius: 16px;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.07);
-  padding: 28px 22px 22px 22px;
-  margin: 0 auto 32px auto;
-  max-width: 480px;
-  transition: box-shadow 0.2s;
-}
-.purchase-form label {
-  font-weight: 500;
-  color: #333;
+
+.purchase-heading {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 10px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 24px;
 }
-.coin-select, .payment-select {
+
+.purchase-heading h1,
+.purchase-panel h2 {
+  margin: 5px 0 0;
+  color: #0b1c34;
+  font-family: "Space Grotesk", Manrope, sans-serif;
+  letter-spacing: -0.035em;
+}
+
+.purchase-heading h1 {
+  font-size: clamp(2rem, 4vw, 3rem);
+}
+
+.purchase-heading p {
+  margin: 8px 0 0;
+  color: #58708c;
+}
+
+.purchase-eyebrow {
+  color: #168a9d;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.purchase-market-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 13px;
+  border: 1px solid #d5e6ef;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  color: #42637c;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.purchase-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #20b58a;
+  box-shadow: 0 0 0 4px rgba(32, 181, 138, 0.13);
+}
+
+.purchase-live-dot.is-loading {
+  background: #edae42;
+  box-shadow: 0 0 0 4px rgba(237, 174, 66, 0.14);
+  animation: purchase-dot-pulse 1.4s ease-in-out infinite;
+}
+
+.purchase-market-strip,
+.purchase-panel,
+.purchase-security-card {
+  border: 1px solid rgba(192, 208, 228, 0.86);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 18px 48px rgba(30, 58, 91, 0.08);
+}
+
+.purchase-market-strip {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 24px;
+  padding: 18px 22px;
+  margin-bottom: 15px;
+  border-radius: 17px;
 }
-.coin-icon, .pay-icon {
-  font-size: 1.5em;
-  margin-left: 4px;
+
+.purchase-market-symbol {
+  display: flex;
+  min-width: 180px;
+  align-items: center;
+  gap: 11px;
 }
-.purchase-form input,
-.purchase-form select {
-  padding: 8px 10px;
-  border-radius: 7px;
-  border: 1.5px solid #e5e7eb;
-  font-size: 1em;
-  margin-top: 2px;
+
+.purchase-coin-mark {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  border: 1px solid #e7edf4;
+  border-radius: 13px;
+  background: #f8fafc;
+  font-size: 1.35rem;
 }
-.live-price {
-  color: #007bff;
-  font-size: 1.05em;
-  margin-bottom: 4px;
+
+.purchase-market-symbol > span:last-child {
+  display: grid;
+  gap: 4px;
 }
-.buy-btn {
-  background: linear-gradient(90deg, #007bff 60%, #00c6ff 100%);
-  color: #fff;
-  border: none;
-  padding: 14px 0;
-  border-radius: 8px;
-  font-size: 1.1em;
+
+.purchase-market-symbol strong {
+  color: #18324d;
+  font-size: 0.9rem;
+}
+
+.purchase-market-symbol small,
+.purchase-market-price small,
+.purchase-market-change small {
+  color: #71849a;
+  font-size: 0.73rem;
+}
+
+.purchase-market-price,
+.purchase-market-change {
+  display: grid;
+  flex: 1;
+  gap: 5px;
+}
+
+.purchase-market-price strong {
+  color: #102a46;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.purchase-market-change strong {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.purchase-market-change strong.is-positive {
+  color: #168b70;
+}
+
+.purchase-market-change strong.is-negative {
+  color: #c34857;
+}
+
+.purchase-refresh-btn {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border: 1px solid #dce6f0;
+  border-radius: 11px;
+  background: #fff;
+  color: #51708d;
   cursor: pointer;
-  font-weight: 500;
-  margin-top: 8px;
-  transition: background 0.2s, transform 0.15s;
-  box-shadow: 0 2px 8px rgba(0,123,255,0.09);
+  transition: border-color 160ms ease, color 160ms ease;
 }
-.buy-btn:disabled {
-  background: #ccc;
-  cursor: not-allowed;
+
+.purchase-refresh-btn:hover {
+  border-color: #9dcfe4;
+  color: #137da4;
 }
-.buy-btn.processing {
-  opacity: 0.7;
+
+.purchase-refresh-btn .is-spinning {
+  animation: purchase-spin 1s linear infinite;
+}
+
+.purchase-market-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 11px 14px;
+  margin-bottom: 15px;
+  border: 1px solid #f0d7a8;
+  border-radius: 12px;
+  background: #fff9eb;
+  color: #8d6320;
+  font-size: 0.8rem;
+}
+
+.purchase-market-alert button {
+  border: 0;
+  background: transparent;
+  color: #176f9d;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.purchase-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(310px, 0.9fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.purchase-panel {
+  padding: clamp(20px, 3vw, 28px);
+  border-radius: 19px;
+}
+
+.purchase-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 24px;
+}
+
+.purchase-panel h2 {
+  font-size: 1.25rem;
+}
+
+.purchase-step-badge {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid #d6e8f2;
+  border-radius: 11px;
+  background: #eff8fd;
+  color: #1682a5;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.purchase-field {
+  display: grid;
+  gap: 9px;
+  margin-bottom: 18px;
+  color: #36526e;
+  font-size: 0.83rem;
+  font-weight: 800;
+}
+
+.purchase-field > span:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.purchase-field > span:first-child small {
+  color: #8999a9;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+}
+
+.purchase-select-wrap {
+  position: relative;
+}
+
+.purchase-select-wrap select,
+.purchase-amount-input {
+  width: 100%;
+  min-height: 52px;
+  box-sizing: border-box;
+  border: 1px solid #cfdae8;
+  border-radius: 12px;
+  background: #fbfdff;
+  color: #15304b;
+  font: inherit;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.purchase-select-wrap select {
+  appearance: none;
+  padding: 0 48px 0 15px;
+  cursor: pointer;
+}
+
+.purchase-select-wrap select:focus,
+.purchase-amount-input:focus-within {
+  border-color: #3b9dd1;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(59, 157, 209, 0.13);
+}
+
+.purchase-select-icon {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  font-size: 1.2rem;
+  transform: translateY(-50%);
   pointer-events: none;
 }
-.purchase-success {
-  background: #e6f4ea;
-  border-left: 6px solid #28a745;
-  padding: 12px 10px;
-  border-radius: 8px;
-  margin-top: 16px;
-  color: #155724;
-  text-align: center;
-  animation: popIn 0.5s;
+
+.purchase-amount-input {
   display: flex;
   align-items: center;
-  gap: 10px;
-  justify-content: center;
+  gap: 11px;
+  padding: 0 14px;
 }
-@keyframes popIn {
-  0% { transform: scale(0.7); opacity: 0; }
-  70% { transform: scale(1.08); opacity: 1; }
-  100% { transform: scale(1); }
+
+.purchase-amount-input > span:first-child {
+  color: #75899f;
+  font-size: 1.15rem;
 }
-.order-summary h2,
-.trade-history h2 {
-  margin-bottom: 10px;
-  color: #007bff;
-}
-.order-summary ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.order-summary li {
-  margin-bottom: 7px;
-  font-size: 1.08em;
-  color: #333;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.trade-history {
-  max-width: 700px;
-}
-.trade-history table {
+
+.purchase-amount-input input {
   width: 100%;
-  border-collapse: collapse;
+  min-width: 0;
+  height: 50px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #102a46;
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
-.trade-history th, .trade-history td {
-  padding: 8px 6px;
-  color: #333;
-  border-bottom: 1px solid #e5e7eb;
-  text-align: left;
+
+.purchase-amount-input input::-webkit-inner-spin-button,
+.purchase-amount-input input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
 }
-.trade-history th {
-  background: #f3f7fa;
-  color: #333;
+
+.purchase-amount-currency {
+  color: #8999a9;
+  font-size: 0.75rem;
+  font-weight: 800;
 }
-.security-notice {
-  background: #fffbe6;
-  border-left: 5px solid #ffc107;
-  color: #856404;
-  font-size: 1.05em;
-  margin-top: 32px;
-  max-width: 700px;
+
+.purchase-quick-amounts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: -6px;
+  margin-bottom: 22px;
 }
-.moonpay-modal-bg {
-  position: fixed;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0,0,0,0.35);
-  z-index: 1000;
+
+.purchase-quick-amounts button {
+  min-height: 36px;
+  border: 1px solid #dce6f0;
+  border-radius: 9px;
+  background: #fff;
+  color: #526d88;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease, background 150ms ease;
+}
+
+.purchase-quick-amounts button:hover,
+.purchase-quick-amounts button.selected {
+  border-color: #84c4dd;
+  background: #eff9fd;
+  color: #167da5;
+}
+
+.purchase-estimate {
+  padding: 16px;
+  margin-bottom: 18px;
+  border: 1px solid #d9eaf1;
+  border-radius: 13px;
+  background: linear-gradient(120deg, #f3faff, #f0fbf8);
+}
+
+.purchase-estimate > div {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.purchase-estimate > div span {
+  color: #607891;
+  font-size: 0.8rem;
+}
+
+.purchase-estimate strong {
+  color: #126d7f;
+  font-size: 1rem;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.purchase-estimate small {
+  display: block;
+  margin-top: 9px;
+  color: #7a8ea4;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.purchase-error {
+  padding: 11px 13px;
+  margin: 0 0 14px;
+  border: 1px solid #f1c2c7;
+  border-radius: 11px;
+  background: #fff3f4;
+  color: #9c2837;
+  font-size: 0.8rem;
+}
+
+.purchase-checkout-btn {
+  display: flex;
+  width: 100%;
+  min-height: 51px;
+  align-items: center;
   justify-content: center;
-}
-.moonpay-modal {
-  background: #fff;
-  border-radius: 16px;
-  padding: 32px 24px 24px 24px;
-  max-width: 420px;
-  width: 95vw;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.18);
-  position: relative;
-  animation: popIn 0.4s;
-}
-.close-modal {
-  position: absolute;
-  top: 12px;
-  right: 18px;
-  background: none;
-  border: none;
-  font-size: 2em;
-  color: #888;
-  cursor: pointer;
-}
-.moonpay-success-btn {
-  background: #28a745;
+  gap: 10px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #287fe0, #168fae 65%, #20aa9b);
+  box-shadow: 0 9px 20px rgba(23, 126, 177, 0.2);
   color: #fff;
-  border: none;
-  padding: 12px 28px;
-  border-radius: 8px;
-  font-size: 1.1em;
-  margin: 18px 0 0 0;
+  font: inherit;
+  font-size: 0.87rem;
+  font-weight: 800;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
 }
-.moonpay-success-btn:hover {
-  background: #218838;
+
+.purchase-checkout-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px rgba(23, 126, 177, 0.25);
 }
-.moonpay-note {
-  font-size: 0.95em;
-  color: #555;
-  margin-top: 8px;
+
+.purchase-checkout-btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
 }
-@media (max-width: 900px) {
-  .order-summary, .trade-history, .security-notice, .beautiful-card {
-    max-width: 98vw;
+
+.purchase-checkout-disclaimer {
+  margin: 12px 2px 0;
+  color: #7a8ea4;
+  font-size: 0.72rem;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.purchase-side-column {
+  display: grid;
+  gap: 15px;
+}
+
+.purchase-order-icon {
+  color: #48a8b8;
+  font-size: 1.2rem;
+}
+
+.purchase-order-line,
+.purchase-order-total {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 13px 0;
+  border-top: 1px solid #e8eef5;
+}
+
+.purchase-order-line span,
+.purchase-order-total span {
+  color: #71849a;
+  font-size: 0.8rem;
+}
+
+.purchase-order-line strong,
+.purchase-order-total strong {
+  color: #18324d;
+  font-size: 0.83rem;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.purchase-order-line:last-of-type strong {
+  color: #137f80;
+}
+
+.purchase-order-total {
+  margin-top: 2px;
+  border-top-color: #dce6f0;
+}
+
+.purchase-order-total strong {
+  color: #27755f;
+}
+
+.purchase-order-card > p {
+  margin: 8px 0 0;
+  color: #7a8ea4;
+  font-size: 0.72rem;
+  line-height: 1.55;
+}
+
+.purchase-security-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 19px;
+  border-radius: 16px;
+}
+
+.purchase-security-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border: 1px solid #cfe8df;
+  border-radius: 12px;
+  background: #effaf6;
+  color: #1b9678;
+}
+
+.purchase-security-card strong {
+  color: #18324d;
+  font-size: 0.85rem;
+}
+
+.purchase-security-card p {
+  margin: 6px 0 9px;
+  color: #71849a;
+  font-size: 0.75rem;
+  line-height: 1.55;
+}
+
+.purchase-security-card button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #167da5;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.purchase-security-card button svg {
+  font-size: 0.65rem;
+}
+
+.purchase-security-card button:hover {
+  color: #0a607e;
+}
+
+.purchase-market-status,
+.purchase-market-price strong,
+.purchase-market-change strong,
+.purchase-order-line strong,
+.purchase-estimate strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.purchase-refresh-btn:focus-visible,
+.purchase-back-btn:focus-visible,
+.purchase-market-alert button:focus-visible,
+.purchase-quick-amounts button:focus-visible,
+.purchase-checkout-btn:focus-visible,
+.purchase-security-card button:focus-visible {
+  outline: 3px solid rgba(59, 157, 209, 0.45);
+  outline-offset: 3px;
+}
+
+@keyframes purchase-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes purchase-dot-pulse {
+  50% { opacity: 0.55; }
+}
+
+@media (max-width: 860px) {
+  .purchase-layout {
+    grid-template-columns: 1fr;
   }
-  .purchase-form {
-    max-width: 98vw;
+
+  .purchase-side-column {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+@media (max-width: 640px) {
+  .purchase-page {
+    padding: 18px 14px 44px;
+  }
+
+  .purchase-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .purchase-market-strip {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 15px;
+    padding: 16px;
+  }
+
+  .purchase-market-symbol {
+    grid-column: 1 / -1;
+  }
+
+  .purchase-market-price,
+  .purchase-market-change {
+    min-width: 0;
+  }
+
+  .purchase-market-price strong {
+    font-size: 1rem;
+  }
+
+  .purchase-refresh-btn {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .purchase-market-alert {
+    align-items: flex-start;
+  }
+
+  .purchase-side-column {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .purchase-live-dot,
+  .purchase-refresh-btn .is-spinning {
+    animation: none;
   }
 }

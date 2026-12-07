@@ -398,7 +398,7 @@ export const followTrader = async (req, res) => {
     return invalidRequest(res, 'A valid trader ID is required.');
   }
   if (isDemoTraderCatalogEnabled() && getDemoTraderById(traderId)) {
-    return invalidRequest(res, 'Demo profiles are for preview only and cannot be copied.', 409);
+    return invalidRequest(res, 'Preview profiles are illustrative and cannot be copied.', 409);
   }
   if (
     !Number.isFinite(amountPerTrade) ||
@@ -573,7 +573,7 @@ export const submitTraderReview = async (req, res) => {
   const rating = Number(body.rating);
   const comment = String(body.comment || '').trim();
   if (isDemoTraderCatalogEnabled() && getDemoTraderById(traderId)) {
-    return invalidRequest(res, 'Demo profiles do not accept reviews.', 409);
+    return invalidRequest(res, 'Preview profiles do not accept reviews.', 409);
   }
   if (!mongoose.Types.ObjectId.isValid(traderId)) {
     return invalidRequest(res, 'Invalid trader ID.');

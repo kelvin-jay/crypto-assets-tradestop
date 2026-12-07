@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import mongoCompat from '../../lib/mongoCompat/compatApp.js';
 import { apiRequest, getStoredAuthToken } from '../../lib/mongoCompat/shared';
+import { tradingAccountLabel } from '../../lib/tradingLabels';
 import { NavLink, useNavigate } from 'react-router-dom';
 import './Dashboard.css';
 import TradingViewWidget from '../Chat/TradingViewWidget';
@@ -1379,7 +1380,7 @@ const Dashboard = () => {
                 {
                   label: 'Account Equity',
                   value: tradingAccount ? accountEquity : 'Account data pending',
-                  detail: tradingAccount ? `${tradingAccount.accountType || 'Trading'} account equity` : 'Connecting to trading account',
+                  detail: tradingAccount ? `${tradingAccountLabel(tradingAccount.accountType)} account equity` : 'Connecting to trading account',
                   helper: 'Current account value after open position performance.',
                   icon: 'fa-scale-balanced',
                   accent: 'violet',
@@ -1441,7 +1442,9 @@ const Dashboard = () => {
               <i className="fas fa-circle-info" />
               <span>
                 Portfolio values use recorded wallet balances and available platform quotes. Account
-                equity and open P&amp;L reflect the paper-trading account and its current positions.
+                equity and open P&amp;L reflect the{' '}
+                {tradingAccount?.accountType === 'live' ? 'live' : 'paper-trading'} account and its
+                current positions.
                 Period changes appear when historical snapshots are available.
               </span>
             </div>

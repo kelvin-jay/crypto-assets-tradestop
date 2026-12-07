@@ -7,12 +7,14 @@ import SupportConversation from '../models/SupportConversation.js';
 import { requireAuth } from '../db/middleware/auth.js';
 import User from '../models/User.js';
 import { createAdminAlert } from '../services/AdminAlertService.js';
+import {
+  isSupportedAttachmentMimeType,
+  resolveUploadPath,
+  uploadsRoot,
+} from '../services/UploadStorage.js';
 
 const router = express.Router();
 router.use(requireAuth);
-
-const uploadsRoot = path.resolve(process.cwd(), 'uploads');
-fs.mkdirSync(uploadsRoot, { recursive: true });
 
 const upload = multer({
   storage: multer.diskStorage({
@@ -24,11 +26,9 @@ const upload = multer({
   }),
   limits: { fileSize: 8 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    const allowed = new Set([
-      'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif',
-      'application/pdf', 'text/plain',
-    ]);
-    if (!allowed.has(file.mimetype)) return cb(new Error('Only images, PDF files, and text files are allowed.'));
+    if (!isSupportedAttachmentMimeType(file.mimetype)) {
+      return cb(new Error('Attach a supported image, PDF, text, or Office document.'));
+    }
     cb(null, true);
   },
 });
@@ -47,8 +47,12 @@ const sendAttachment = (res, absolutePath, attachment) => {
   const originalName = String(attachment.originalName || attachment.filename || 'support-attachment');
   const safeName = originalName.replace(/[\r\n\"\\]/g, '_').replace(/[^\x20-\x7E]/g, '_');
   const encodedName = encodeURIComponent(originalName).replace(/[!'()*]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
-  res.setHeader('Content-Type', attachment.mimetype || 'application/octet-stream');
-  res.setHeader('Content-Disposition', `inline; filename=\"${safeName}\"; filename*=UTF-8''${encodedName}`);
+  const mimetype = attachment.mimetype || 'application/octet-stream';
+  const inline = mimetype.startsWith('image/') || mimetype === 'application/pdf' || mimetype.startsWith('text/');
+  res.setHeader('Content-Type', mimetype);
+  res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename=\"${safeName}\"; filename*=UTF-8''${encodedName}`);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'private, no-store');
   return res.sendFile(absolutePath);
 };
 
@@ -160,9 +164,8 @@ router.get('/attachments/:conversationId/:messageId', async (req, res) => {
     if (!conversation) return res.status(404).json({ error: 'Support conversation not found.' });
     const message = conversation.messages.find((item) => String(item._id) === String(req.params.messageId));
     if (!message?.attachment?.storagePath) return res.status(404).json({ error: 'Attachment not found.' });
-    const absolutePath = path.resolve(message.attachment.storagePath);
-    const relative = path.relative(uploadsRoot, absolutePath);
-    if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative) || !fs.existsSync(absolutePath)) return res.status(404).json({ error: 'Attachment not found.' });
+    const absolutePath = resolveUploadPath(message.attachment.storagePath);
+    if (!absolutePath) return res.status(404).json({ error: 'Attachment not found.' });
     return sendAttachment(res, absolutePath, message.attachment);
   } catch {
     return res.status(400).json({ error: 'Unable to open attachment.' });

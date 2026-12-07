@@ -1,9 +1,11 @@
 import express from 'express';
+import axios from 'axios';
 import FundsAccount from '../models/FundsAccount.js';
 import Deposit from '../models/Deposit.js';
 import Withdrawal from '../models/Withdrawal.js';
 import KVNode from '../models/KVNode.js';
 import { requireAuth } from '../db/middleware/auth.js';
+import { defaultBitcoinWallet } from '../services/UpgradePaymentConfig.js';
 import {
   createDepositRequest,
   createWithdrawalRequest,
@@ -12,6 +14,45 @@ import {
 
 const router = express.Router();
 router.use(requireAuth);
+
+let cachedBitcoinQuote = null;
+let cachedBitcoinQuoteAt = 0;
+const BITCOIN_QUOTE_CACHE_MS = 30_000;
+
+router.get('/deposit-instructions', async (_req, res) => {
+  const now = Date.now();
+  if (cachedBitcoinQuote && now - cachedBitcoinQuoteAt < BITCOIN_QUOTE_CACHE_MS) {
+    return res.json({
+      walletAddress: defaultBitcoinWallet,
+      btcUsd: cachedBitcoinQuote,
+      quotedAt: new Date(cachedBitcoinQuoteAt).toISOString(),
+      quoteSource: 'CoinGecko',
+    });
+  }
+
+  try {
+    const response = await axios.get(
+      'https://api.coingecko.com/api/v3/simple/price',
+      { params: { ids: 'bitcoin', vs_currencies: 'usd' }, timeout: 8000 }
+    );
+    const btcUsd = Number(response.data?.bitcoin?.usd);
+    if (!Number.isFinite(btcUsd) || btcUsd <= 0) {
+      return res.status(503).json({ error: 'Bitcoin price is temporarily unavailable. Please try again.' });
+    }
+
+    cachedBitcoinQuote = btcUsd;
+    cachedBitcoinQuoteAt = now;
+    return res.json({
+      walletAddress: defaultBitcoinWallet,
+      btcUsd,
+      quotedAt: new Date(now).toISOString(),
+      quoteSource: 'CoinGecko',
+    });
+  } catch (error) {
+    console.error('Unable to load Bitcoin deposit quote.', error.message);
+    return res.status(503).json({ error: 'Bitcoin price is temporarily unavailable. Please try again.' });
+  }
+});
 
 router.get('/accounts', async (req, res) => {
   try {

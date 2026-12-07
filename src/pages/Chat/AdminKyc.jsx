@@ -26,20 +26,53 @@ const AdminKYC = () => {
   const [notice, setNotice] = useState('');
   const [clearingReviewed, setClearingReviewed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [documentLoading, setDocumentLoading] = useState('');
+  const [documentPreview, setDocumentPreview] = useState(null);
 
   const openDocument = async (kyc, field) => {
+    setDocumentLoading(`${kyc._id}:${field}`);
     try {
       const response = await fetch(`${API_BASE}/api/admin/kyc/${kyc._id}/document/${field}`, {
         headers: authHeaders(),
       });
       if (!response.ok) throw new Error('Unable to open document.');
-      const objectUrl = URL.createObjectURL(await response.blob());
-      window.open(objectUrl, '_blank', 'noopener,noreferrer');
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const mimeType = blob.type || response.headers.get('Content-Type') || 'application/octet-stream';
+      const extensionByMimeType = {
+        'image/jpeg': 'jpg',
+        'image/png': 'png',
+        'image/webp': 'webp',
+        'application/pdf': 'pdf',
+      };
+      const extension = extensionByMimeType[mimeType] || 'file';
+      setDocumentPreview({
+        url: objectUrl,
+        name: `${kyc.fullName || kyc.email} - ${field === 'identity' ? 'Identity document' : 'Proof of address'}.${extension}`,
+        mimeType,
+      });
     } catch (requestError) {
       setError(requestError.message || 'Unable to open document.');
+    } finally {
+      setDocumentLoading('');
     }
   };
+
+  useEffect(() => {
+    const objectUrl = documentPreview?.url;
+    return () => {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [documentPreview?.url]);
+
+  useEffect(() => {
+    if (!documentPreview) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setDocumentPreview(null);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [documentPreview]);
 
   // Fetch all KYC submissions
   const fetchKYCList = useCallback(async () => {
@@ -351,9 +384,10 @@ const AdminKYC = () => {
                       <button
                         type="button"
                         className="kyc-admin-btn"
+                        disabled={Boolean(documentLoading)}
                         onClick={() => openDocument(kyc, 'identity')}
                       >
-                        View document
+                        {documentLoading === `${kyc._id}:identity` ? 'Opening…' : 'View document'}
                       </button>
                     ) : (
                       <span style={{ color: '#888' }}>Not uploaded</span>
@@ -369,9 +403,10 @@ const AdminKYC = () => {
                       <button
                         type="button"
                         className="kyc-admin-btn"
+                        disabled={Boolean(documentLoading)}
                         onClick={() => openDocument(kyc, 'secondary')}
                       >
-                        View document
+                        {documentLoading === `${kyc._id}:secondary` ? 'Opening…' : 'View document'}
                       </button>
                     ) : (
                       <span style={{ color: '#888' }}>Not uploaded</span>
@@ -493,6 +528,40 @@ const AdminKYC = () => {
             )}
           </div>
         ))
+      )}
+      {documentPreview && (
+        <div
+          className="kyc-document-modal"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setDocumentPreview(null);
+          }}
+        >
+          <section className="kyc-document-dialog" role="dialog" aria-modal="true" aria-label={documentPreview.name}>
+            <header>
+              <strong>{documentPreview.name}</strong>
+              <div>
+                <a href={documentPreview.url} download={documentPreview.name}>
+                  Download
+                </a>
+                <button type="button" onClick={() => setDocumentPreview(null)} aria-label="Close document preview">
+                  Close
+                </button>
+              </div>
+            </header>
+            <div className="kyc-document-preview">
+              {documentPreview.mimeType.startsWith('image/') ? (
+                <img src={documentPreview.url} alt={documentPreview.name} />
+              ) : documentPreview.mimeType === 'application/pdf' ? (
+                <iframe src={documentPreview.url} title={documentPreview.name} />
+              ) : (
+                <p>
+                  This document type cannot be previewed in the browser. Use Download to view it.
+                </p>
+              )}
+            </div>
+          </section>
+        </div>
       )}
     </div>
   );

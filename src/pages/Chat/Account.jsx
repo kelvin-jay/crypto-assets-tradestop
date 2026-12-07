@@ -1,224 +1,227 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import mongoCompat from "../../lib/mongoCompat/compatApp.js";
-import "./Account.css";
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  FaArrowLeft,
+  FaArrowRight,
+  FaBell,
+  FaChartLine,
+  FaCheckCircle,
+  FaCreditCard,
+  FaIdCard,
+  FaLock,
+  FaRedoAlt,
+  FaUser,
+  FaWallet,
+} from 'react-icons/fa';
+import mongoCompat from '../../lib/mongoCompat/compatApp.js';
+import './Account.css';
 
-const accountFeatures = [
-  { key: "profile", label: "Profile", icon: "fas fa-user" },
-  { key: "security", label: "Security", icon: "fas fa-lock" },
-  { key: "kyc", label: "KYC Verification", icon: "fas fa-id-card" },
-  { key: "transactions", label: "Transactions", icon: "fas fa-exchange-alt" },
-  { key: "notifications", label: "Notifications", icon: "fas fa-bell" },
-  { key: "settings", label: "Settings", icon: "fas fa-cog" },
+const initialAccount = (authUser) => ({
+  name: authUser?.displayName || '',
+  email: authUser?.email || '',
+  phone: authUser?.phoneNumber || '',
+  address: '',
+});
+
+const accountLinks = [
+  {
+    title: 'Profile & security',
+    description: 'Update your personal details and password.',
+    action: 'Manage profile',
+    path: '/profile',
+    icon: FaUser,
+    tone: 'blue',
+  },
+  {
+    title: 'Identity verification',
+    description: 'Review or continue your identity verification.',
+    action: 'Open verification',
+    path: '/kyc',
+    icon: FaIdCard,
+    tone: 'teal',
+  },
+  {
+    title: 'Trading activity',
+    description: 'Review your submitted and completed orders.',
+    action: 'View trade history',
+    path: '/trade-history',
+    icon: FaChartLine,
+    tone: 'purple',
+  },
+  {
+    title: 'Notifications',
+    description: 'Read account updates and platform announcements.',
+    action: 'Open dashboard',
+    path: '/dashboard',
+    icon: FaBell,
+    tone: 'amber',
+  },
+  {
+    title: 'Account plan',
+    description: 'Explore available account tiers and services.',
+    action: 'View account plans',
+    path: '/upgrade',
+    icon: FaCreditCard,
+    tone: 'blue',
+  },
+  {
+    title: 'Buy crypto',
+    description: 'Get a live market quote and continue to checkout.',
+    action: 'Purchase crypto',
+    path: '/purchase',
+    icon: FaWallet,
+    tone: 'teal',
+  },
 ];
 
 export default function Account() {
   const navigate = useNavigate();
-  const [active, setActive] = useState("profile");
-  const [user, setUser] = useState(null);
-  const [edit, setEdit] = useState(false);
-  const [editData, setEditData] = useState({});
-  const [msg, setMsg] = useState("");
-  const [loading, setLoading] = useState(true);
   const [authUser, setAuthUser] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     const unsubscribe = mongoCompat.auth().onAuthStateChanged((currentUser) => {
       setAuthUser(currentUser);
+      setAuthReady(true);
     });
     return () => unsubscribe();
   }, []);
 
   useEffect(() => {
+    if (!authReady) return;
     if (!authUser) {
-      setLoading(false);
+      navigate('/login');
       return;
     }
+
     setLoading(true);
+    setLoadError('');
     mongoCompat
       .database()
       .ref(`users/${authUser.uid}/profile`)
-      .once("value", (snap) => {
-        setUser(snap.val() || {
-          name: authUser.displayName || "",
-          email: authUser.email || "",
-          phone: authUser.phoneNumber || "",
-          address: "",
-        });
-        setEditData(snap.val() || {
-          name: authUser.displayName || "",
-          email: authUser.email || "",
-          phone: authUser.phoneNumber || "",
-          address: "",
-        });
+      .once('value', (snapshot) => {
+        setProfile({ ...initialAccount(authUser), ...(snapshot.val() || {}) });
+        setLoading(false);
+      })
+      .catch((error) => {
+        setLoadError(error.message || 'Unable to load your account details.');
         setLoading(false);
       });
-  }, [authUser]);
+  }, [authReady, authUser, navigate, reloadKey]);
 
-  const handleSave = () => {
-    if (!authUser) return;
-    mongoCompat
-      .database()
-      .ref(`users/${authUser.uid}/profile`)
-      .set(editData)
-      .then(() => {
-        setUser(editData);
-        setEdit(false);
-        setMsg("Profile updated!");
-        setTimeout(() => setMsg(""), 1800);
-      });
-  };
+  const completion = useMemo(() => {
+    if (!profile) return 0;
+    const fields = [profile.name, profile.email, profile.phone, profile.address];
+    return Math.round((fields.filter((value) => String(value || '').trim()).length / fields.length) * 100);
+  }, [profile]);
 
-  if (loading) {
+  const initials = useMemo(() => {
+    const nameParts = String(profile?.name || profile?.email || 'U').trim().split(/\s+/);
+    return nameParts.slice(0, 2).map((part) => part[0]?.toUpperCase()).join('');
+  }, [profile]);
+
+  if (!authReady || loading || !authUser) {
     return (
-      <div className="account-container">
-        <div style={{ textAlign: "center", padding: "2em" }}>
-          <span className="loader"></span> Loading profile...
-        </div>
-      </div>
+      <main className="account-page">
+        <div className="account-loading" role="status">Loading your account center…</div>
+      </main>
     );
   }
 
-  if (!authUser) {
+  if (loadError) {
     return (
-      <div className="account-container">
-        <div style={{ textAlign: "center", padding: "2em", color: "#dc3545" }}>
-          You are not logged in.
-        </div>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <div className="account-container">
-        <div style={{ textAlign: "center", padding: "2em", color: "#dc3545" }}>
-          Unable to load profile information.
-        </div>
-      </div>
+      <main className="account-page">
+        <section className="account-error-card" role="alert">
+          <span className="account-error-icon"><FaRedoAlt aria-hidden="true" /></span>
+          <h1>We couldn’t load your account</h1>
+          <p>{loadError}</p>
+          <button type="button" className="account-primary-btn" onClick={() => setReloadKey((key) => key + 1)}>
+            Try again
+          </button>
+        </section>
+      </main>
     );
   }
 
   return (
-    <div className="account-container">
-      <button
-        className="back-to-dashboard-btn"
-        onClick={() => navigate("/dashboard")}
-      >
-        <i className="fas fa-arrow-left"></i> Back to Dashboard
-      </button>
-      <h2 className="account-title">My Account</h2>
-      <div className="account-features-menu">
-        {accountFeatures.map((f) => (
-          <button
-            key={f.key}
-            className={`account-feature-btn${active === f.key ? " active" : ""}`}
-            onClick={() => setActive(f.key)}
-          >
-            <i className={f.icon}></i>
-            <span>{f.label}</span>
-          </button>
-        ))}
+    <main className="account-page">
+      <div className="account-shell">
+        <button className="account-back-btn" type="button" onClick={() => navigate('/dashboard')}>
+          <FaArrowLeft aria-hidden="true" /> Back to dashboard
+        </button>
+
+        <header className="account-page-heading">
+          <div>
+            <span className="account-eyebrow">ACCOUNT CENTER</span>
+            <h1>Your account, in one place.</h1>
+            <p>Manage your profile, verification, trading activity, and account services.</p>
+          </div>
+          <div className="account-access-pill">
+            <span className="account-access-dot" />
+            Signed in
+          </div>
+        </header>
+
+        <section className="account-welcome-card">
+          <div className="account-avatar" aria-hidden="true">{initials || 'U'}</div>
+          <div className="account-welcome-copy">
+            <span className="account-eyebrow">WELCOME BACK</span>
+            <h2>{profile?.name || 'Your account'}</h2>
+            <p>{profile?.email || authUser?.email || 'Account email unavailable'}</p>
+          </div>
+          <div className="account-completion">
+            <div className="account-completion-label"><span>Profile completion</span><strong>{completion}%</strong></div>
+            <div className="account-progress-track" role="progressbar" aria-valuenow={completion} aria-valuemin="0" aria-valuemax="100">
+              <span style={{ width: `${completion}%` }} />
+            </div>
+            <button type="button" onClick={() => navigate('/profile')}>
+              {completion === 100 ? 'Review profile' : 'Complete your profile'} <FaArrowRight aria-hidden="true" />
+            </button>
+          </div>
+        </section>
+
+        <section className="account-summary-grid" aria-label="Account summary">
+          <article className="account-summary-card">
+            <span className="account-summary-icon account-summary-icon--blue"><FaUser aria-hidden="true" /></span>
+            <div><small>Personal details</small><strong>{profile?.phone ? 'Profile up to date' : 'Add your phone number'}</strong></div>
+            <button type="button" aria-label="Manage profile details" onClick={() => navigate('/profile')}><FaArrowRight /></button>
+          </article>
+          <article className="account-summary-card">
+            <span className="account-summary-icon account-summary-icon--teal"><FaCheckCircle aria-hidden="true" /></span>
+            <div><small>Email status</small><strong>{authUser?.emailVerified ? 'Email verified' : 'Email on file'}</strong></div>
+            <span className={`account-summary-status${authUser?.emailVerified ? ' is-verified' : ''}`}>
+              {authUser?.emailVerified ? 'Verified' : 'Review'}
+            </span>
+          </article>
+          <article className="account-summary-card">
+            <span className="account-summary-icon account-summary-icon--purple"><FaLock aria-hidden="true" /></span>
+            <div><small>Sign-in security</small><strong>Manage your password</strong></div>
+            <button type="button" aria-label="Manage sign-in security" onClick={() => navigate('/profile')}><FaArrowRight /></button>
+          </article>
+        </section>
+
+        <div className="account-section-heading">
+          <div><span className="account-eyebrow">ACCOUNT TOOLS</span><h2>Manage your services</h2></div>
+          <p>Choose a workspace to continue.</p>
+        </div>
+
+        <section className="account-links-grid">
+          {accountLinks.map(({ title, description, action, path, icon: Icon, tone }) => (
+            <button className="account-link-card" type="button" key={path} onClick={() => navigate(path)}>
+              <span className={`account-link-icon ${tone}`}><Icon aria-hidden="true" /></span>
+              <span className="account-link-copy">
+                <strong>{title}</strong>
+                <small>{description}</small>
+                <span className="account-link-action">{action} <FaArrowRight aria-hidden="true" /></span>
+              </span>
+            </button>
+          ))}
+        </section>
       </div>
-      <div className="account-feature-content">
-        {active === "profile" && (
-          <div>
-            <h3>Profile Information</h3>
-            {!edit ? (
-              <div className="account-info-list">
-                <div><b>Name:</b> {user.name}</div>
-                <div><b>Email:</b> {user.email}</div>
-                <div><b>Phone:</b> {user.phone}</div>
-                <div><b>Address:</b> {user.address}</div>
-                <button className="account-edit-btn" onClick={() => { setEdit(true); setEditData(user); }}>
-                  Edit Profile
-                </button>
-                {msg && <div className="account-success-msg">{msg}</div>}
-              </div>
-            ) : (
-              <div className="account-info-list">
-                <label>
-                  Name:
-                  <input
-                    type="text"
-                    value={editData.name || ""}
-                    onChange={e => setEditData(d => ({ ...d, name: e.target.value }))}
-                  />
-                </label>
-                <label>
-                  Email:
-                  <input
-                    type="email"
-                    value={editData.email || ""}
-                    onChange={e => setEditData(d => ({ ...d, email: e.target.value }))}
-                  />
-                </label>
-                <label>
-                  Phone:
-                  <input
-                    type="text"
-                    value={editData.phone || ""}
-                    onChange={e => setEditData(d => ({ ...d, phone: e.target.value }))}
-                  />
-                </label>
-                <label>
-                  Address:
-                  <input
-                    type="text"
-                    value={editData.address || ""}
-                    onChange={e => setEditData(d => ({ ...d, address: e.target.value }))}
-                  />
-                </label>
-                <div style={{ marginTop: 16 }}>
-                  <button className="account-save-btn" onClick={handleSave}>Save</button>
-                  <button className="account-cancel-btn" onClick={() => setEdit(false)}>Cancel</button>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-        {active === "kyc" && (
-          <div>
-            <h3>KYC Verification</h3>
-            <div className="account-info-list">
-              <div>
-                <b>Status:</b> <span className={`kyc-status ${(user.kycStatus || "unknown").toLowerCase()}`}>
-  {user.kycStatus || "Unknown"}
-</span>
-              </div>
-              <button className="account-edit-btn" style={{ marginTop: 12 }}>
-                {user.kycStatus === "Verified" ? "View KYC" : "Start KYC"}
-              </button>
-            </div>
-          </div>
-        )}
-        {active === "transactions" && (
-          <div>
-            <h3>Recent Transactions</h3>
-            <div className="account-info-list">
-              <div>No transactions found.</div>
-            </div>
-          </div>
-        )}
-        {active === "notifications" && (
-          <div>
-            <h3>Notifications</h3>
-            <div className="account-info-list">
-              <div>No notifications yet.</div>
-            </div>
-          </div>
-        )}
-        {active === "settings" && (
-          <div>
-            <h3>Settings</h3>
-            <div className="account-info-list">
-              <div>Theme: <span>Light</span></div>
-              <div>Language: <span>English</span></div>
-              <button className="account-edit-btn" style={{ marginTop: 12 }}>Edit Settings</button>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+    </main>
   );
 }

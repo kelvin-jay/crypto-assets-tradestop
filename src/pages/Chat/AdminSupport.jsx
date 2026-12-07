@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { FiAlertTriangle, FiCheckCircle, FiChevronRight, FiImage, FiMessageCircle, FiPaperclip, FiSend, FiShield, FiUser, FiX } from 'react-icons/fi';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { FiAlertTriangle, FiCheckCircle, FiImage, FiMessageCircle, FiPaperclip, FiSend, FiShield, FiUser, FiX } from 'react-icons/fi';
 import { apiRequest, getStoredAuthToken } from '../../lib/mongoCompat/shared';
+import { isPreviewableSupportImage, SUPPORT_ATTACHMENT_ACCEPT } from '../../lib/supportAttachments';
 import './AdminSupport.css';
 
 const API_BASE = (import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000').replace(/\/$/, '');
@@ -25,7 +26,7 @@ const Attachment = ({ conversationId, messageId, attachment }) => {
   }, [conversationId, messageId]);
   if (failed) return <div className="admin-support-attachment-failed">Attachment unavailable</div>;
   if (!url) return <div className="admin-support-attachment-loading">Loading attachment…</div>;
-  return attachment?.mimetype?.startsWith('image/') ? (
+  return isPreviewableSupportImage(attachment?.mimetype) ? (
     <a className="admin-support-image-link" href={url} target="_blank" rel="noreferrer"><img src={url} alt={attachment.originalName || 'Support attachment'} /><span><FiImage /> Open full image</span></a>
   ) : <a className="admin-support-file" href={url} target="_blank" rel="noreferrer" download={attachment?.originalName || 'support-attachment'}><FiPaperclip /> {attachment?.originalName || 'Support attachment'}</a>;
 };
@@ -157,6 +158,18 @@ const AdminSupport = () => {
     }
   };
 
+  const handleFileChange = (event) => {
+    const nextFile = event.target.files?.[0] || null;
+    if (nextFile && nextFile.size > 8 * 1024 * 1024) {
+      setError('Attachments must be 8 MB or smaller.');
+      event.target.value = '';
+      setFile(null);
+      return;
+    }
+    setError('');
+    setFile(nextFile);
+  };
+
   const onKeyDown = (event) => {
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent?.isComposing) {
       event.preventDefault();
@@ -243,12 +256,12 @@ const AdminSupport = () => {
             {file && <div className="admin-support-file-preview"><FiPaperclip /><span>{file.name}</span><small>{Math.round(file.size / 1024)} KB</small><button type="button" onClick={() => { setFile(null); if (fileRef.current) fileRef.current.value = ''; }}><FiX /></button></div>}
             <div className="admin-support-composer-wrap">
               <form onSubmit={sendReply} className="admin-support-composer">
-                <input ref={fileRef} type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.heic,.heif,.pdf,.txt,image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,application/pdf,text/plain" hidden onChange={(event) => { const nextFile = event.target.files?.[0] || null; if (nextFile && nextFile.size > 8 * 1024 * 1024) { setError('Attachments must be 8 MB or smaller.'); event.target.value = ''; setFile(null); return; } setError(''); setFile(nextFile); }} />
+                <input ref={fileRef} type="file" accept={SUPPORT_ATTACHMENT_ACCEPT} hidden onChange={handleFileChange} />
                 <button type="button" className="admin-support-attach" onClick={() => fileRef.current?.click()} title="Attach screenshot or file"><FiPaperclip /></button>
                 <textarea value={reply} onChange={(event) => setReply(event.target.value)} onKeyDown={onKeyDown} maxLength={4000} rows={2} placeholder="Write a secure reply to the customer…" />
                 <button className="admin-support-send" disabled={busy || (!reply.trim() && !file)}>{busy ? 'Sending…' : <><FiSend /> Send</>}</button>
               </form>
-              <small>Enter to send · Shift + Enter for a new line · Attachments up to 8 MB</small>
+              <small>Enter to send · Shift + Enter for a new line · Images and documents up to 8 MB</small>
             </div>
           </>}
         </section>

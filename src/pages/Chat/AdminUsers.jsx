@@ -1,5 +1,6 @@
 import { useDeferredValue, useEffect, useState } from 'react';
 import { apiRequest, getStoredAuthToken } from '../../lib/mongoCompat/shared';
+import { tradingAccountLabel } from '../../lib/tradingLabels';
 import './AdminUsers.css';
 import UserBalanceEditor from './UserBalanceEditor';
 
@@ -614,7 +615,7 @@ const AdminUsers = () => {
                       <div>
                         <span>Type / status</span>
                         <strong>
-                          {account.accountType} / {account.status}
+                          {tradingAccountLabel(account.accountType)} / {account.status}
                         </strong>
                       </div>
                     </div>

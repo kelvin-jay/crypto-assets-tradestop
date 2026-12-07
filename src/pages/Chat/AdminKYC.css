@@ -495,3 +495,112 @@
   margin: 0;
   background: #a9363e;
 }
+
+.kyc-document-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1600;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(13, 26, 43, .76);
+}
+
+.kyc-document-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(1050px, 100%);
+  height: min(820px, 100%);
+  overflow: hidden;
+  border: 1px solid #dce5ef;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .28);
+}
+
+.kyc-document-dialog > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  border-bottom: 1px solid #e6ebf2;
+  color: #233750;
+}
+
+.kyc-document-dialog > header strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kyc-document-dialog > header > div {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.kyc-document-dialog > header a,
+.kyc-document-dialog > header button {
+  padding: 8px 11px;
+  border: 1px solid #d9e2ed;
+  border-radius: 8px;
+  color: #315174;
+  background: #f7f9fc;
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.kyc-document-preview {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  place-items: center;
+  overflow: auto;
+  padding: 14px;
+  background: #edf1f6;
+}
+
+.kyc-document-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+  box-shadow: 0 8px 30px rgba(20, 35, 55, .16);
+}
+
+.kyc-document-preview iframe {
+  width: 100%;
+  height: 100%;
+  min-height: 420px;
+  border: 0;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.kyc-document-preview p {
+  color: #5b6d84;
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .kyc-document-modal {
+    padding: 8px;
+  }
+
+  .kyc-document-dialog > header {
+    align-items: flex-start;
+  }
+
+  .kyc-document-dialog > header > div {
+    flex-direction: column;
+  }
+
+  .kyc-document-preview iframe {
+    min-height: 300px;
+  }
+}

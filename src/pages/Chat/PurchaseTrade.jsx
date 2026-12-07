@@ -1,229 +1,300 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaBitcoin, FaEthereum, FaRegCreditCard, FaUniversity, FaTenge } from 'react-icons/fa';
+import {
+  FaArrowLeft,
+  FaArrowRight,
+  FaBitcoin,
+  FaChartLine,
+  FaEthereum,
+  FaExternalLinkAlt,
+  FaShieldAlt,
+  FaSyncAlt,
+} from 'react-icons/fa';
 import { SiTether } from 'react-icons/si';
+import { API_BASE } from '../../lib/mongoCompat/shared';
 import './PurchaseTrade.css';
 
-
 const coins = [
-  { symbol: 'BTC', name: 'Bitcoin', icon: <FaBitcoin color="#f7931a" /> },
-  { symbol: 'ETH', name: 'Ethereum', icon: <FaEthereum color="#627eea" /> },
-  { symbol: 'USDT', name: 'Tether', icon: <SiTether color="#26a17b" /> },
+  { symbol: 'BTC', name: 'Bitcoin', id: 'bitcoin', Icon: FaBitcoin, color: '#f7931a' },
+  { symbol: 'ETH', name: 'Ethereum', id: 'ethereum', Icon: FaEthereum, color: '#627eea' },
+  { symbol: 'USDT', name: 'Tether', id: 'tether', Icon: SiTether, color: '#26a17b' },
 ];
 
-const mockPrices = {
-  BTC: 65000,
-  ETH: 3500,
-  USDT: 1,
-};
+const quickAmounts = [50, 100, 250, 500];
+const money = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 2,
+});
 
-const MOONPAY_URL = "https://buy.moonpay.com?apiKey=YOUR_MOONPAY_PUBLIC_KEY&currencyCode=btc"; // Replace with your MoonPay public key
-
-const PurchaseTrade = () => {
+export default function PurchaseTrade() {
+  const navigate = useNavigate();
   const [coin, setCoin] = useState('BTC');
   const [amount, setAmount] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('Card');
-  const [history, setHistory] = useState([
-    { id: 1, coin: 'BTC', amount: 0.001, usd: 65, date: '2024-06-21' },
-    { id: 2, coin: 'ETH', amount: 0.02, usd: 70, date: '2024-06-20' },
-  ]);
-  const [showMoonPay, setShowMoonPay] = useState(false);
+  const [quotes, setQuotes] = useState({});
+  const [quotesLoading, setQuotesLoading] = useState(true);
+  const [quotesError, setQuotesError] = useState('');
+  const [lastUpdated, setLastUpdated] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [processing, setProcessing] = useState(false);
-  const [success, setSuccess] = useState(false);
-
-  const navigate = useNavigate();
-
-  const price = mockPrices[coin];
-  const usdAmount = Number(amount) || 0;
-  const cryptoAmount = usdAmount / price || 0;
-  const fee = usdAmount > 0 ? Math.max(2, usdAmount * 0.015) : 0;
-  const total = usdAmount + fee;
-
-  const handleBuy = async () => {
-    if (!usdAmount) return;
-    setProcessing(true);
-    setSuccess(false);
-
-    if (paymentMethod === 'Card') {
-      try {
-        const res = await fetch('http://localhost:4242/create-checkout-session', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ coin, usdAmount }),
-        });
-        const data = await res.json();
-        if (data.url) {
-          window.location.href = data.url;
-        } else {
-          alert('Payment error: ' + (data.error || 'Unknown error'));
-        }
-      } catch (err) {
-        alert('Network error: ' + err.message);
-      }
-      setProcessing(false);
-    } else if (paymentMethod === 'MoonPay') {
-      setShowMoonPay(true);
-      setProcessing(false);
-    } else {
-      setTimeout(() => {
-        setHistory([
-          { id: Date.now(), coin, amount: cryptoAmount, usd: usdAmount, date: new Date().toISOString().slice(0, 10) },
-          ...history,
-        ]);
-        setSuccess(true);
-        setProcessing(false);
-        setAmount('');
-      }, 2000);
-    }
-  };
-
-  const handleMoonPayClose = () => {
-    setShowMoonPay(false);
-    setSuccess(true);
-    setHistory([
-      { id: Date.now(), coin, amount: cryptoAmount, usd: usdAmount, date: new Date().toISOString().slice(0, 10) },
-      ...history,
-    ]);
-    setAmount('');
-  };
+  const [checkoutError, setCheckoutError] = useState('');
+  const quoteRequestStartedRef = useRef(false);
 
   useEffect(() => {
-    if (success) {
-      const timer = setTimeout(() => setSuccess(false), 3500);
-      return () => clearTimeout(timer);
+    const controller = new AbortController();
+    let active = true;
+
+    const loadQuotes = async () => {
+      if (!quoteRequestStartedRef.current) setQuotesLoading(true);
+      setQuotesError('');
+
+      try {
+        const response = await fetch(`${API_BASE}/api/markets`, { signal: controller.signal });
+        const marketData = await response.json();
+        if (!response.ok) {
+          throw new Error(marketData.error || 'Live market quotes are unavailable.');
+        }
+        if (!Array.isArray(marketData)) {
+          throw new Error('The market service returned an unexpected response.');
+        }
+
+        const nextQuotes = {};
+        for (const asset of marketData) {
+          const symbol = String(asset.symbol || '').toUpperCase();
+          const currentPrice = Number(asset.current_price);
+          if (coins.some((supportedCoin) => supportedCoin.symbol === symbol) && Number.isFinite(currentPrice) && currentPrice > 0) {
+            nextQuotes[symbol] = {
+              price: currentPrice,
+              change: Number(asset.price_change_percentage_24h) || 0,
+            };
+          }
+        }
+        if (active) {
+          setQuotes(nextQuotes);
+          setLastUpdated(new Date());
+          setQuotesError(Object.keys(nextQuotes).length ? '' : 'No supported market quotes were returned.');
+        }
+      } catch (error) {
+        if (error.name !== 'AbortError' && active) {
+          setQuotesError(error.message || 'Unable to refresh live market quotes.');
+        }
+      } finally {
+        if (active) {
+          quoteRequestStartedRef.current = true;
+          setQuotesLoading(false);
+        }
+      }
+    };
+
+    loadQuotes();
+    const intervalId = window.setInterval(loadQuotes, 60_000);
+    return () => {
+      active = false;
+      controller.abort();
+      window.clearInterval(intervalId);
+    };
+  }, [refreshKey]);
+
+  const refreshQuotes = () => {
+    setQuotesLoading(true);
+    setRefreshKey((key) => key + 1);
+  };
+
+  const selectedCoin = coins.find((asset) => asset.symbol === coin) || coins[0];
+  const quote = quotes[coin];
+  const numericAmount = Number(amount);
+  const amountIsValid = Number.isFinite(numericAmount) && numericAmount > 0;
+  const estimatedCrypto = quote && amountIsValid ? numericAmount / quote.price : 0;
+
+  const estimatedCryptoLabel = useMemo(() => {
+    if (!estimatedCrypto) return `— ${coin}`;
+    return `${estimatedCrypto.toLocaleString('en-US', { maximumFractionDigits: 8 })} ${coin}`;
+  }, [estimatedCrypto, coin]);
+
+  const handleCheckout = async (event) => {
+    event.preventDefault();
+    setCheckoutError('');
+    if (!amountIsValid || !quote) {
+      setCheckoutError('Enter an amount and wait for a live market quote before continuing.');
+      return;
     }
-  }, [success]);
+
+    setProcessing(true);
+    try {
+      const response = await fetch(`${API_BASE}/api/buy-crypto`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ coin, amount: numericAmount }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(payload.error || 'Could not create a secure checkout invoice.');
+      }
+      if (!payload.invoice_url) {
+        throw new Error('The payment provider did not return a checkout link. Please try again.');
+      }
+
+      window.location.assign(payload.invoice_url);
+    } catch (error) {
+      setCheckoutError(error.message || 'Unable to start checkout. Please try again.');
+      setProcessing(false);
+    }
+  };
 
   return (
-    <div className="purchase-bg">
-      <div className="purchase-trade-container">
-        <button className="back-btn" onClick={() => navigate('/dashboard')}>
-          ← Back to Dashboard
+    <main className="purchase-page">
+      <div className="purchase-shell">
+        <button className="purchase-back-btn" type="button" onClick={() => navigate('/dashboard')}>
+          <FaArrowLeft aria-hidden="true" /> Back to dashboard
         </button>
-        <h1>
-          <FaTenge style={{ color: "#007bff", marginRight: 8, verticalAlign: 'middle' }} />
-          Purchase Crypto
-        </h1>
-        <div className="purchase-form beautiful-card">
-          <label>
-            Select Coin:
-            <div className="coin-select">
-              <select value={coin} onChange={e => setCoin(e.target.value)}>
-                {coins.map(c => (
-                  <option key={c.symbol} value={c.symbol}>{c.name}</option>
-                ))}
-              </select>
-              <span className="coin-icon">{coins.find(c => c.symbol === coin)?.icon}</span>
-            </div>
-          </label>
-          <label>
-            Amount (USD):
-            <input
-              type="number"
-              min="0"
-              value={amount}
-              onChange={e => setAmount(e.target.value)}
-              placeholder="Enter amount in USD"
-            />
-          </label>
-          <div className="live-price">
-            Current Price: 1 {coin} = ${price.toLocaleString()}
+
+        <header className="purchase-heading">
+          <div>
+            <span className="purchase-eyebrow">MARKETPLACE</span>
+            <h1>Buy crypto with clarity.</h1>
+            <p>Review a live market estimate, then continue to secure checkout.</p>
           </div>
-          <label>
-            Payment Method:
-            <div className="payment-select">
-              <select value={paymentMethod} onChange={e => setPaymentMethod(e.target.value)}>
-                <option value="Card">Card (Stripe)</option>
-                <option value="MoonPay">MoonPay</option>
-                <option value="Bank">Bank Transfer</option>
-              </select>
-              <span className="pay-icon">
-                {paymentMethod === 'Card' && <FaRegCreditCard color="#007bff" />}
-                {paymentMethod === 'MoonPay' && <FaTenge color="#26a17b" />}
-                {paymentMethod === 'Bank' && <FaUniversity color="#6c757d" />}
-              </span>
-            </div>
-          </label>
+          <div className="purchase-market-status">
+            <span className={`purchase-live-dot${quotesLoading ? ' is-loading' : ''}`} />
+            {quotesLoading ? 'Updating markets' : 'Live market data'}
+          </div>
+        </header>
+
+        <section className="purchase-market-strip" aria-label="Market quote">
+          <div className="purchase-market-symbol">
+            <span className="purchase-coin-mark" style={{ color: selectedCoin.color }}>
+              <selectedCoin.Icon aria-hidden="true" />
+            </span>
+            <span><strong>{selectedCoin.name}</strong><small>{selectedCoin.symbol} / USD</small></span>
+          </div>
+          <div className="purchase-market-price">
+            <small>Current market price</small>
+            <strong>{quote ? money.format(quote.price) : quotesLoading ? 'Loading quote…' : 'Quote unavailable'}</strong>
+          </div>
+          <div className="purchase-market-change">
+            <small>24h change</small>
+            <strong className={quote?.change >= 0 ? 'is-positive' : 'is-negative'}>
+              {quote ? `${quote.change >= 0 ? '+' : ''}${quote.change.toFixed(2)}%` : '—'}
+            </strong>
+          </div>
           <button
-            className={`buy-btn${processing ? ' processing' : ''}`}
-            disabled={!usdAmount || processing}
-            onClick={handleBuy}
+            className="purchase-refresh-btn"
+            type="button"
+            onClick={refreshQuotes}
+            aria-label="Refresh market quote"
+            title={lastUpdated ? `Last refreshed ${lastUpdated.toLocaleTimeString()}` : 'Refresh quote'}
           >
-            {processing ? 'Processing...' : 'Buy Now'}
+            <FaSyncAlt className={quotesLoading ? 'is-spinning' : ''} aria-hidden="true" />
           </button>
-          {success && (
-            <div className="purchase-success animate-pop">
-              <svg width="36" height="36" viewBox="0 0 48 48" fill="none">
-                <circle cx="24" cy="24" r="24" fill="#28a745" />
-                <path d="M14 25l7 7 13-13" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-              Purchase successful!
+        </section>
+
+        {quotesError && (
+          <div className="purchase-market-alert" role="status">
+            <span>{quotesError}{Object.keys(quotes).length ? ' Showing the last available quote.' : ''}</span>
+            <button type="button" onClick={refreshQuotes}>Retry</button>
+          </div>
+        )}
+
+        <div className="purchase-layout">
+          <form className="purchase-panel purchase-form" onSubmit={handleCheckout}>
+            <div className="purchase-panel-heading">
+              <div><span className="purchase-eyebrow">SET UP YOUR ORDER</span><h2>Choose your asset</h2></div>
+              <span className="purchase-step-badge">01</span>
             </div>
-          )}
-        </div>
 
-        <div className="order-summary beautiful-card">
-          <h2>Order Summary</h2>
-          <ul>
-            <li>Coin: <b>{coin} {coins.find(c => c.symbol === coin)?.icon}</b></li>
-            <li>Amount: <b>{usdAmount ? cryptoAmount.toFixed(6) : '--'} {coin}</b></li>
-            <li>Payment: <b>{usdAmount ? `$${usdAmount}` : '--'}</b> ({paymentMethod})</li>
-            <li>Fee: <b>{usdAmount ? `$${fee.toFixed(2)}` : '--'}</b></li>
-            <li>Total: <b>{usdAmount ? `$${total.toFixed(2)}` : '--'}</b></li>
-          </ul>
-        </div>
+            <label className="purchase-field">
+              <span>Crypto asset</span>
+              <span className="purchase-select-wrap">
+                <select value={coin} onChange={(event) => setCoin(event.target.value)}>
+                  {coins.map((asset) => <option key={asset.symbol} value={asset.symbol}>{asset.name} ({asset.symbol})</option>)}
+                </select>
+                <selectedCoin.Icon className="purchase-select-icon" style={{ color: selectedCoin.color }} aria-hidden="true" />
+              </span>
+            </label>
 
-        <div className="trade-history beautiful-card">
-          <h2>Transaction History</h2>
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Coin</th>
-                <th>Amount</th>
-                <th>USD</th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.map(tx => (
-                <tr key={tx.id}>
-                  <td>{tx.date}</td>
-                  <td>{tx.coin} {coins.find(c => c.symbol === tx.coin)?.icon}</td>
-                  <td>{tx.amount}</td>
-                  <td>${tx.usd}</td>
-                </tr>
+            <label className="purchase-field">
+              <span>Purchase amount <small>USD</small></span>
+              <span className="purchase-amount-input">
+                <span>$</span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="1"
+                  step="any"
+                  value={amount}
+                  onChange={(event) => {
+                    setAmount(event.target.value);
+                    setCheckoutError('');
+                  }}
+                  placeholder="0.00"
+                  aria-label="Purchase amount in US dollars"
+                  required
+                />
+                <span className="purchase-amount-currency">USD</span>
+              </span>
+            </label>
+
+            <div className="purchase-quick-amounts" aria-label="Quick amount selection">
+              {quickAmounts.map((quickAmount) => (
+                <button
+                  type="button"
+                  key={quickAmount}
+                  className={Number(amount) === quickAmount ? 'selected' : ''}
+                  onClick={() => {
+                    setAmount(String(quickAmount));
+                    setCheckoutError('');
+                  }}
+                >
+                  ${quickAmount}
+                </button>
               ))}
-            </tbody>
-          </table>
-        </div>
-        <div className="security-notice beautiful-card">
-          <strong>Security Notice:</strong> Always double-check wallet addresses and use 2FA for your account.
+            </div>
+
+            <div className="purchase-estimate">
+              <div><span>Estimated crypto</span><strong>{estimatedCryptoLabel}</strong></div>
+              <small>Indicative only. The final conversion rate and fees are confirmed by the payment provider.</small>
+            </div>
+
+            {checkoutError && <p className="purchase-error" role="alert">{checkoutError}</p>}
+
+            <button className="purchase-checkout-btn" type="submit" disabled={!amountIsValid || !quote || processing}>
+              {processing ? 'Preparing secure checkout…' : 'Continue to secure checkout'}
+              {!processing && <FaArrowRight aria-hidden="true" />}
+            </button>
+
+            <p className="purchase-checkout-disclaimer">
+              You’ll review the final payment details before confirming with the payment provider.
+            </p>
+          </form>
+
+          <aside className="purchase-side-column">
+            <section className="purchase-panel purchase-order-card">
+              <div className="purchase-panel-heading">
+                <div><span className="purchase-eyebrow">ORDER PREVIEW</span><h2>Review estimate</h2></div>
+                <FaChartLine className="purchase-order-icon" aria-hidden="true" />
+              </div>
+              <div className="purchase-order-line"><span>You pay</span><strong>{amountIsValid ? money.format(numericAmount) : '—'}</strong></div>
+              <div className="purchase-order-line"><span>Market price</span><strong>{quote ? money.format(quote.price) : '—'}</strong></div>
+              <div className="purchase-order-line"><span>Estimated receive</span><strong>{estimatedCryptoLabel}</strong></div>
+              <div className="purchase-order-total">
+                <span>Payment method</span><strong>Secure crypto checkout</strong>
+              </div>
+              <p>Provider fees and network costs are displayed during checkout, before you approve payment.</p>
+            </section>
+
+            <section className="purchase-security-card">
+              <div className="purchase-security-icon"><FaShieldAlt aria-hidden="true" /></div>
+              <div>
+                <strong>Protected checkout</strong>
+                <p>Payment is handed off to the configured provider. Your purchase is not marked complete until payment is confirmed.</p>
+                <button type="button" onClick={() => navigate('/trade-history')}>
+                  View trading activity <FaExternalLinkAlt aria-hidden="true" />
+                </button>
+              </div>
+            </section>
+          </aside>
         </div>
       </div>
-
-      {/* MoonPay Modal */}
-      {showMoonPay && (
-        <div className="moonpay-modal-bg" onClick={handleMoonPayClose}>
-          <div className="moonpay-modal" onClick={e => e.stopPropagation()}>
-            <button className="close-modal" onClick={handleMoonPayClose}>×</button>
-            <h2>Complete Your Payment with MoonPay</h2>
-            <iframe
-              title="MoonPay Payment"
-              src={MOONPAY_URL.replace('currencyCode=btc', `currencyCode=${coin.toLowerCase()}`)}
-              width="100%"
-              height="550"
-              style={{ border: 'none', borderRadius: 12 }}
-              allow="accelerometer; autoplay; camera; gyroscope; payment"
-            />
-            <button className="moonpay-success-btn" onClick={handleMoonPayClose}>
-              I have completed payment
-            </button>
-            <p className="moonpay-note">After payment, click the button above to record your purchase.</p>
-          </div>
-        </div>
-      )}
-    </div>
+    </main>
   );
-};
-
-export default PurchaseTrade;
+}

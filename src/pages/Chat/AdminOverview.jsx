@@ -118,7 +118,7 @@ const AdminOverview = () => {
           <p className="admin-overview-eyebrow">Crypto Assets Tradestop</p>
           <h2>Control Center</h2>
           <p className="admin-overview-subtitle">
-            Operational data from MongoDB. Trading metrics and prices are demo/paper only.
+            Operational data from MongoDB. Trading metrics and prices use internal simulations.
           </p>
         </div>
         <button
@@ -186,7 +186,7 @@ const AdminOverview = () => {
         </article>
         <article className="admin-overview-metric">
           <span>Trading mode</span>
-          <strong>Demo / paper</strong>
+          <strong>Simulated / paper</strong>
         </article>
       </div>
 
@@ -201,10 +201,10 @@ const AdminOverview = () => {
           </div>
         </article>
         <article className="admin-overview-chart">
-          <h3>Demo volume · 7 days</h3>
+          <h3>Simulated volume · 7 days</h3>
           <div>
             <Bar
-              data={chartData(charts.demoTradingVolume, 'Demo volume', '#456f91', (value) =>
+              data={chartData(charts.demoTradingVolume, 'Simulated volume', '#456f91', (value) =>
                 Number(value || 0).toFixed(2)
               )}
               options={chartOptions}

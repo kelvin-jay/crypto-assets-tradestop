@@ -38,7 +38,7 @@ const AdminSettings = () => {
 
   const save = async (event) => {
     event.preventDefault();
-    if (!window.confirm('Apply these trading settings to the demo trading engine?')) return;
+    if (!window.confirm('Apply these trading settings to the internal simulated trading engine?')) return;
     setSaving(true);
     setMessage('');
     setError('');
@@ -79,7 +79,7 @@ const AdminSettings = () => {
       <p className="admin-settings-eyebrow">Platform controls · Version {version}</p>
       <h2>Trading settings</h2>
       <p className="admin-settings-note">
-        Applies to demo/paper trading only. Every saved change is recorded in the audit log.
+        Applies to simulated trading only. Every saved change is recorded in the audit log.
       </p>
       <form onSubmit={save}>
         <section>

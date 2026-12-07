@@ -224,7 +224,7 @@ const UserManagement = () => {
         from: 'admin',
       });
 
-      setMsg('Demo balances and records loaded!');
+      setMsg('Trading balances and records loaded!');
       setTimeout(() => setMsg(''), 1800);
     } catch (error) {
       console.error(error);

@@ -269,7 +269,7 @@ const AdminFinance = ({ mode }) => {
         <td>
           {row.referenceType}: {row.referenceId}
         </td>
-        <td>{row.description}</td>
+        <td>{String(row.description || '').replace(/\bdemo\b/gi, '').replace(/\s{2,}/g, ' ').trim() || '—'}</td>
       </tr>
     );
   };

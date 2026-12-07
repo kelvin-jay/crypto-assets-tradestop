@@ -7,7 +7,7 @@ import {
   isDemoTraderCatalogEnabled,
 } from './DemoTraderCatalog.js';
 
-test('demo catalog contains preview-only profiles without verified claims or reviews', () => {
+test('preview catalog contains profiles without verified claims or reviews', () => {
   const traders = getDemoTraders();
 
   assert.equal(traders.length, 12);
@@ -23,14 +23,14 @@ test('demo catalog contains preview-only profiles without verified claims or rev
   }
 });
 
-test('demo profile lookup only returns catalog entries', () => {
+test('preview profile lookup only returns catalog entries', () => {
   const [firstTrader] = getDemoTraders();
 
   assert.equal(getDemoTraderById(firstTrader._id), firstTrader);
   assert.equal(getDemoTraderById('not-a-demo-trader'), undefined);
 });
 
-test('demo catalog is disabled in production', () => {
+test('preview catalog is disabled in production', () => {
   const originalEnvironment = process.env.NODE_ENV;
   try {
     process.env.NODE_ENV = 'test';

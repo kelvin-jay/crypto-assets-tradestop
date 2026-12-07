@@ -1,28 +1,30 @@
 .funds-deposit-request {
-  border-top: 1px solid #e4e9e6;
-  color: #263940;
-  margin: 26px 0 0;
-  padding-top: 22px;
+  color: #263a54;
+  margin: 24px 0 0;
+  padding-top: 20px;
 }
 
 .funds-deposit-heading span {
-  color: #18745f;
-  font-size: 0.76rem;
-  font-weight: 700;
+  color: #247e83;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .12em;
   text-transform: uppercase;
 }
 .funds-deposit-heading h2 {
-  color: #152e38;
-  font-size: 1.28rem;
+  color: #172943;
+  font-size: 1.15rem;
   margin: 5px 0 0;
 }
 .funds-deposit-notice {
   background: #fff8e9;
+  border: 1px solid #f0dfb8;
   border-left: 4px solid #bd7629;
+  border-radius: 9px;
   color: #755719;
-  font-size: 0.9rem;
+  font-size: .78rem;
   margin: 14px 0;
-  padding: 10px 12px;
+  padding: 11px 13px;
 }
 .funds-deposit-request form {
   display: grid;
@@ -76,33 +78,41 @@
 }
 .funds-deposit-history h3,
 .funds-deposit-balances h3 {
-  color: #152e38;
+  color: #1c304a;
   font-size: 1rem;
   margin: 0 0 10px;
 }
+.funds-deposit-history > p,
+.funds-deposit-balances > p {
+  color: #728198;
+  font-size: .79rem;
+}
 .funds-deposit-table-wrap {
+  border: 1px solid #e3eaf2;
+  border-radius: 11px;
   overflow-x: auto;
 }
 .funds-deposit-table-wrap table {
   border-collapse: collapse;
-  min-width: 640px;
+  min-width: 720px;
   width: 100%;
 }
 .funds-deposit-table-wrap th,
 .funds-deposit-table-wrap td {
-  border-bottom: 1px solid #e3e9e7;
-  padding: 9px 7px;
+  border-bottom: 1px solid #e8edf3;
+  padding: 10px 9px;
   text-align: left;
   white-space: nowrap;
 }
 .funds-deposit-table-wrap th {
-  color: #62747b;
-  font-size: 0.75rem;
+  color: #708098;
+  background: #f7f9fc;
+  font-size: .67rem;
   text-transform: uppercase;
 }
 .funds-deposit-table-wrap td {
-  color: #34474e;
-  font-size: 0.84rem;
+  color: #40536d;
+  font-size: .74rem;
 }
 .funds-deposit-balances {
   display: flex;
@@ -114,8 +124,11 @@
 }
 .funds-deposit-balances span {
   background: #e9f4ef;
-  border-radius: 3px;
+  border: 1px solid #d5ebdf;
+  border-radius: 7px;
   color: #196c4b;
+  font-size: .72rem;
+  font-weight: 700;
   padding: 6px 8px;
 }
 .funds-deposit-balances p {

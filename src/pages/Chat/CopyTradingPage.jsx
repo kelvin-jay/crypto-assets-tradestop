@@ -279,7 +279,7 @@ const CopyTradingPage = () => {
 
   const follow = async (traderId) => {
     if (topTraders.some((trader) => trader.isDemo && String(trader._id) === String(traderId))) {
-      setStatus('Demo profiles are previews only and cannot be copied.');
+      setStatus('Preview profiles are illustrative and cannot be copied.');
       return;
     }
     const amountPerTrade = Number(copyAmount || 0);
@@ -598,8 +598,8 @@ const CopyTradingPage = () => {
             </section>
             {hasDemoTraders && (
               <p className="copy-demo-notice">
-                Demo profiles use illustrative sample metrics and are preview-only. They are not
-                real traders, verified performance, or eligible for copying.
+                Sample profiles use illustrative metrics and are for preview only. They are not
+                actual traders, their performance is not verified, and they cannot be copied.
               </p>
             )}
 
@@ -637,7 +637,7 @@ const CopyTradingPage = () => {
                       <strong>{trader.fullName}</strong>
                       <span>{Number(trader.followers || 0).toLocaleString()} followers</span>
                     </div>
-                    {trader.isDemo && <b className="copy-demo-badge">Demo profile</b>}
+                    {trader.isDemo && <b className="copy-demo-badge">Preview profile</b>}
                     {trader.verified && <b className="copy-verified-badge">Verified</b>}
                   </div>
                   <p>{trader.specialties?.join(' · ') || 'No specialties listed'}</p>
@@ -689,7 +689,7 @@ const CopyTradingPage = () => {
                         <div className="copy-name-row">
                           <strong>{trader.fullName}</strong>
                           {trader.verified && <b className="copy-verified-badge">Verified</b>}
-                          {trader.isDemo && <b className="copy-demo-badge">Demo</b>}
+                          {trader.isDemo && <b className="copy-demo-badge">Preview</b>}
                         </div>
                         <span>{trader.specialties?.join(' · ') || 'No specialties listed'}</span>
                       </div>
@@ -864,7 +864,7 @@ const CopyTradingPage = () => {
                             <b className="copy-verified-badge">Verified</b>
                           )}
                           {activeTraderProfile.isDemo && (
-                            <b className="copy-demo-badge">Demo profile</b>
+                            <b className="copy-demo-badge">Preview profile</b>
                           )}
                         </div>
                         <p>{activeTraderProfile.bio || 'No biography has been provided for this trader.'}</p>
@@ -991,7 +991,7 @@ const CopyTradingPage = () => {
                       {(activeTraderProfile.reviews || []).length === 0 ? (
                         <p className="copy-review-empty">
                           {activeTraderProfile.isDemo
-                            ? 'Demo profiles do not contain real client reviews.'
+                            ? 'Preview profiles do not contain verified client reviews.'
                             : 'No authentic reviews have been submitted yet.'}
                         </p>
                       ) : (

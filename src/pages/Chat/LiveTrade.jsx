@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 import { FaArrowLeft, FaBolt, FaChartLine, FaHistory, FaMinus, FaPlus, FaShieldAlt, FaSyncAlt } from 'react-icons/fa';
 import { getAuthToken } from '../../lib/mongoCompat/shared';
+import { tradingAccountLabel } from '../../lib/tradingLabels';
 import TradingViewWidget from './TradingViewWidget';
 import './LiveTrade.css';
 
@@ -111,7 +112,7 @@ const LiveTrade = () => {
     if (!selectedAsset) return;
     const qty = Number(quantity);
     if (!Number.isFinite(qty) || qty <= 0) return toast.error('Enter a valid quantity.');
-    if (requiredMargin > available) return toast.error('Insufficient demo trading balance.');
+    if (requiredMargin > available) return toast.error('Insufficient trading account balance.');
 
     try {
       setPlacing(true);
@@ -198,7 +199,7 @@ const LiveTrade = () => {
           <div><span>Trading Balance</span><strong>{money(account?.balance)}</strong></div>
           <div><span>Reserved Margin</span><strong>{money(account?.reservedMargin)}</strong></div>
           <div><span>Unrealized P/L</span><strong className={totalUnrealized >= 0 ? 'positive' : 'negative'}>{money(totalUnrealized)}</strong></div>
-          <div><span>Account</span><strong>{account?.accountType === 'demo' ? 'Demo / Paper' : account?.accountType || 'Demo'}</strong></div>
+          <div><span>Account</span><strong>{tradingAccountLabel(account?.accountType)}</strong></div>
         </section>
 
         <div className="trade-terminal-grid">
@@ -261,7 +262,7 @@ const LiveTrade = () => {
             <button className={`place-order ${side}`} onClick={placeOrder} disabled={placing || !selectedAsset}>
               <FaBolt /> {placing ? 'Executing…' : `${side === 'buy' ? 'Buy' : 'Sell'} ${selectedAsset?.symbol || ''}`}
             </button>
-            <p className="demo-notice"><FaShieldAlt /> Demo/paper execution. No real funds are sent to a market or exchange.</p>
+            <p className="demo-notice"><FaShieldAlt /> Simulated execution. Orders use platform quotes and are not sent to an external exchange.</p>
           </aside>
         </div>
 

@@ -5,11 +5,13 @@ import QRCode from 'qrcode';
 import cors from 'cors';
 import path from 'path';
 import fs from 'fs';
+import crypto from 'node:crypto';
 import KYCSubmission from '../models/KYCSubmission.js';
 import User from '../models/User.js';
 import User2FASecret from '../models/User2FASecret.js';
 import { requireAuth } from '../db/middleware/auth.js';
 import { decryptSensitiveValue, encryptSensitiveValue } from '../services/SensitiveFieldService.js';
+import { resolveUploadPath, uploadsRoot } from '../services/UploadStorage.js';
 
 const router = express.Router();
 
@@ -17,15 +19,24 @@ router.use(cors());
 router.use(express.json());
 
 // File upload setup
+const kycExtensionsByMimeType = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'application/pdf': '.pdf',
+};
+
 const upload = multer({
-  dest: 'uploads/',
+  storage: multer.diskStorage({
+    destination: (_req, _file, cb) => cb(null, uploadsRoot),
+    filename: (_req, file, cb) => {
+      cb(null, `kyc-${crypto.randomUUID()}${kycExtensionsByMimeType[file.mimetype] || ''}`);
+    },
+  }),
   limits: { fileSize: 5 * 1024 * 1024, files: 2 },
-  fileFilter: (req, file, cb) => {
-    if (file.mimetype.startsWith('image/') || file.mimetype === 'application/pdf') {
-      cb(null, true);
-    } else {
-      cb(new Error('Only images and PDFs are allowed!'));
-    }
+  fileFilter: (_req, file, cb) => {
+    if (Object.hasOwn(kycExtensionsByMimeType, file.mimetype)) return cb(null, true);
+    cb(new Error('Only JPG, PNG, WEBP, and PDF files are allowed.'));
   },
 });
 
@@ -161,8 +172,8 @@ router.post(
           const newPath =
             field === 'driversLicenseFile' ? identityDocumentFile : proofOfAddressFile;
           if (oldPath && newPath && oldPath !== newPath) {
-            const absolutePath = path.join(process.cwd(), oldPath);
-            if (fs.existsSync(absolutePath)) {
+            const absolutePath = resolveUploadPath(oldPath);
+            if (absolutePath) {
               try {
                 fs.unlinkSync(absolutePath);
               } catch (err) {
@@ -327,8 +338,8 @@ router.post('/admin/kyc/delete', requireAdminKey, async (req, res) => {
 
     ['driversLicenseFile', 'sscFile'].forEach((field) => {
       if (record[field]) {
-        const filePath = path.join(process.cwd(), record[field]);
-        if (fs.existsSync(filePath)) {
+        const filePath = resolveUploadPath(record[field]);
+        if (filePath) {
           try {
             fs.unlinkSync(filePath);
           } catch (err) {

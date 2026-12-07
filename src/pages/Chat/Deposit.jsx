@@ -1,296 +1,326 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  FaArrowLeft,
+  FaArrowRight,
+  FaBitcoin,
+  FaCheckCircle,
+  FaClock,
+  FaCopy,
+  FaLock,
+  FaQrcode,
+  FaShieldAlt,
+  FaWallet,
+} from 'react-icons/fa';
 import logo from '../../assets/logo.png';
+import { apiRequest, getStoredAuthToken } from '../../lib/mongoCompat/shared';
 import './Deposit.css';
-import Preloader from '../Home/Preloader';
 import FundsDepositRequest from './FundsDepositRequest';
 
-const API_BASE = (import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000').replace(/\/$/, '');
-
-// const MOONPAY_API_KEY = import.meta.env.VITE_MOONPAY_API_KEY;
-
-const supportedCoins = [
-  {
-    symbol: 'btc',
-    name: 'Bitcoin',
-    logo: 'https://assets.coingecko.com/coins/images/1/large/bitcoin.png',
-  },
-  {
-    symbol: 'eth',
-    name: 'Ethereum',
-    logo: 'https://assets.coingecko.com/coins/images/279/large/ethereum.png',
-  },
-  {
-    symbol: 'usdt',
-    name: 'Tether (USDT)',
-    logo: 'https://assets.coingecko.com/coins/images/325/large/Tether.png',
-  },
-  {
-    symbol: 'ltc',
-    name: 'Litecoin',
-    logo: 'https://assets.coingecko.com/coins/images/2/large/litecoin.png',
-  },
-  {
-    symbol: 'bnb',
-    name: 'Binance Coin',
-    logo: 'https://assets.coingecko.com/coins/images/825/large/binance-coin-logo.png',
-  },
-  {
-    symbol: 'sol',
-    name: 'Solana',
-    logo: 'https://assets.coingecko.com/coins/images/4128/large/solana.png',
-  },
-  {
-    symbol: 'ada',
-    name: 'Cardano',
-    logo: 'https://assets.coingecko.com/coins/images/975/large/cardano.png',
-  },
-  {
-    symbol: 'trx',
-    name: 'TRON',
-    logo: 'https://assets.coingecko.com/coins/images/1094/large/tron.png',
-  },
-  {
-    symbol: 'doge',
-    name: 'Dogecoin',
-    logo: 'https://assets.coingecko.com/coins/images/5/large/dogecoin.png',
-  },
-  {
-    symbol: 'matic',
-    name: 'Polygon',
-    logo: 'https://assets.coingecko.com/coins/images/4713/large/matic-token-icon.png',
-  },
-  {
-    symbol: 'shib',
-    name: 'Shiba Inu',
-    logo: 'https://assets.coingecko.com/coins/images/11939/large/shiba.png',
-  },
-  {
-    symbol: 'xrp',
-    name: 'XRP',
-    logo: 'https://assets.coingecko.com/coins/images/44/large/xrp-symbol-white-128.png',
-  },
-];
-
-const coingeckoIds = {
-  btc: 'bitcoin',
-  eth: 'ethereum',
-  usdt: 'tether',
-  ltc: 'litecoin',
-  bnb: 'binancecoin',
-  sol: 'solana',
-  ada: 'cardano',
-  trx: 'tron',
-  doge: 'dogecoin',
-  matic: 'matic-network',
-  shib: 'shiba-inu',
-  xrp: 'ripple',
-};
+const MINIMUM_USD_AMOUNT = 10;
+const authHeaders = () => ({ Authorization: `Bearer ${getStoredAuthToken()}` });
+const formatUsd = (amount) =>
+  new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
 
 const Deposit = () => {
-  const [walletAddress, setWalletAddress] = useState('');
-  const [coin, setCoin] = useState('btc');
-  const [usdAmount, setUsdAmount] = useState('');
-  const [coinPrice, setCoinPrice] = useState(null);
-  const [darkMode, setDarkMode] = useState(true);
   const navigate = useNavigate();
+  const [usdAmount, setUsdAmount] = useState('');
+  const [quote, setQuote] = useState(null);
+  const [qrCode, setQrCode] = useState('');
+  const [transactionReference, setTransactionReference] = useState('');
+  const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
+  const [quoteLoading, setQuoteLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [copyMessage, setCopyMessage] = useState('');
+
+  const amount = Number(usdAmount);
+  const estimatedBtc = useMemo(() => {
+    if (!quote || !Number.isFinite(amount) || amount < MINIMUM_USD_AMOUNT) return '';
+    return (amount / quote.btcUsd).toFixed(8);
+  }, [amount, quote]);
 
   useEffect(() => {
-    if (!coin) return;
-    const fetchPrice = async () => {
-      try {
-        const res = await fetch(
-          `https://api.coingecko.com/api/v3/simple/price?ids=${coingeckoIds[coin]}&vs_currencies=usd`
-        );
-        const data = await res.json();
-        setCoinPrice(data[coingeckoIds[coin]]?.usd || null);
-      } catch {
-        setCoinPrice(null);
-      }
-    };
-    fetchPrice();
-  }, [coin]);
+    let active = true;
+    setQrCode('');
+    if (!quote?.walletAddress || !estimatedBtc) return () => { active = false; };
 
-  // const moonpayUrl =
-  //   `https://buy.moonpay.com?apiKey=${MOONPAY_API_KEY}` +
-  //   (walletAddress ? `&walletAddress=${encodeURIComponent(walletAddress)}` : "") +
-  //   `&defaultCurrency=${encodeURIComponent(coin)}` +
-  //   (usdAmount ? `&baseCurrencyAmount=${encodeURIComponent(usdAmount)}` : "");
-
-  const estimatedCrypto =
-    coinPrice && usdAmount && !isNaN(usdAmount)
-      ? (parseFloat(usdAmount) / coinPrice).toFixed(6)
-      : '';
-
-  // Open MoonPay in a new tab
-  const [loading, setLoading] = useState(false);
-
-  const handleBuyClick = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_BASE}/api/moonpay-url`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          coin,
-          amount: usdAmount,
-          address: walletAddress,
-        }),
+    import('qrcode')
+      .then(({ default: QRCode }) =>
+        QRCode.toDataURL(
+          `bitcoin:${quote.walletAddress}?amount=${estimatedBtc}`,
+          {
+            width: 240,
+            margin: 2,
+            color: { dark: '#10243b', light: '#ffffff' },
+            errorCorrectionLevel: 'M',
+          }
+        )
+      )
+      .then((dataUrl) => {
+        if (active) setQrCode(dataUrl);
+      })
+      .catch(() => {
+        if (active) setError('Could not generate the payment QR code. You can still copy the wallet address.');
       });
 
-      const data = await res.json();
+    return () => { active = false; };
+  }, [estimatedBtc, quote?.walletAddress]);
 
-      if (data.moonpayUrl) {
-        window.open(data.moonpayUrl, '_blank', 'noopener,noreferrer,width=500,height=700');
-      } else {
-        alert('Failed to generate MoonPay link.');
+  const createQuote = async (event) => {
+    event.preventDefault();
+    if (!Number.isFinite(amount) || amount < MINIMUM_USD_AMOUNT) {
+      setError(`Enter an amount of at least ${formatUsd(MINIMUM_USD_AMOUNT)}.`);
+      return;
+    }
+
+    setQuoteLoading(true);
+    setError('');
+    setNotice('');
+    setCopyMessage('');
+    try {
+      const data = await apiRequest('/api/funds/deposit-instructions', {
+        headers: authHeaders(),
+      });
+      if (!Number.isFinite(Number(data.btcUsd)) || Number(data.btcUsd) <= 0 || !data.walletAddress) {
+        throw new Error('Bitcoin payment instructions are incomplete. Please try again.');
       }
-    } catch (err) {
-      console.error('MoonPay redirect error:', err);
-      alert('An error occurred while generating the MoonPay link.');
+      setQuote({
+        btcUsd: Number(data.btcUsd),
+        walletAddress: data.walletAddress,
+        quotedAt: data.quotedAt,
+        quoteSource: data.quoteSource || 'market data',
+      });
+      setTransactionReference('');
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to prepare Bitcoin payment details.');
     } finally {
-      setLoading(false);
+      setQuoteLoading(false);
+    }
+  };
+
+  const copyText = async (text, label) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyMessage(`${label} copied.`);
+    } catch {
+      setCopyMessage(`Copy was blocked by your browser. Select and copy the ${label.toLowerCase()} manually.`);
+    }
+  };
+
+  const submitDeposit = async (event) => {
+    event.preventDefault();
+    if (!quote || !estimatedBtc) {
+      setError('Prepare your Bitcoin payment details before submitting a deposit.');
+      return;
+    }
+    if (!transactionReference.trim()) {
+      setError('Enter the transaction ID from your Bitcoin wallet.');
+      return;
+    }
+
+    setSubmitting(true);
+    setError('');
+    setNotice('');
+    try {
+      await apiRequest('/api/funds/deposits', {
+        method: 'POST',
+        headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          amount: Number(estimatedBtc),
+          currency: 'BTC',
+          network: 'Bitcoin',
+          transactionReference: transactionReference.trim(),
+        }),
+      });
+      setNotice('Deposit submitted for review. Bitcoin is credited only after the transfer is verified.');
+      setTransactionReference('');
+      setQuote(null);
+      setQrCode('');
+      setHistoryRefreshKey((current) => current + 1);
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to submit your deposit for review.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div>
-      <Preloader />
-      <div className={`deposit-bg${darkMode ? ' dark' : ''}`}>
-        <div className="deposit-moonpay-adv">
-          <div className="deposit-brand-bar">
-            <img
-              src={logo}
-              alt="CryptoApp Logo"
-              className="deposit-brand-logo-img"
-              onClick={() => navigate('/dashboard')}
-              style={{ cursor: 'pointer' }}
-            />
-            <span className="deposit-brand-back" onClick={() => navigate('/dashboard')}>
-              ← Back to Dashboard
-            </span>
-            <button
-              className="dark-toggle-btn"
-              onClick={() => setDarkMode((d) => !d)}
-              aria-label="Toggle dark mode"
-              type="button"
-            >
-              {darkMode ? '🌙' : '☀️'}
-            </button>
+    <main className="deposit-page">
+      <header className="deposit-topbar">
+        <button type="button" className="deposit-back" onClick={() => navigate('/dashboard')}>
+          <FaArrowLeft aria-hidden="true" /> Dashboard
+        </button>
+        <img src={logo} alt="Crypto Assets Tradestop" className="deposit-logo" />
+        <span className="deposit-secure"><FaLock aria-hidden="true" /> Secure BTC deposit</span>
+      </header>
+
+      <section className="deposit-hero">
+        <span className="deposit-eyebrow">FUND YOUR ACCOUNT</span>
+        <h1>Deposit with Bitcoin</h1>
+        <p>Choose a USD amount to see the estimated BTC to send and your secure deposit instructions.</p>
+        <div className="deposit-steps" aria-label="Deposit steps">
+          <span className="active"><b>1</b> Amount</span>
+          <i />
+          <span className={quote ? 'active' : ''}><b>2</b> Send BTC</span>
+          <i />
+          <span className={notice ? 'active' : ''}><b>3</b> Review</span>
+        </div>
+      </section>
+
+      <div className="deposit-layout">
+        <section className="deposit-card deposit-amount-card">
+          <div className="deposit-card-heading">
+            <span className="deposit-heading-icon"><FaWallet aria-hidden="true" /></span>
+            <div>
+              <span className="deposit-card-eyebrow">DEPOSIT AMOUNT</span>
+              <h2>How much would you like to add?</h2>
+            </div>
           </div>
 
-          <h2>Deposit Crypto with Credit/Debit Card</h2>
-          <p>
-            Enter your wallet address, select a coin, and amount in USD. You will be redirected to
-            MoonPay to complete your purchase.
-          </p>
-          <form
-            className="deposit-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-            }}
-          >
-            <div className="deposit-form-group coin-select-group">
-              <label htmlFor="coin">Select Coin:</label>
-              <div className="coin-select-wrapper">
-                <select
-                  id="coin"
-                  value={coin}
-                  onChange={(e) => setCoin(e.target.value)}
-                  className="deposit-select"
-                  required
-                >
-                  {supportedCoins.map((c) => (
-                    <option key={c.symbol} value={c.symbol}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                <img
-                  src={supportedCoins.find((c) => c.symbol === coin)?.logo}
-                  alt={coin}
-                  className="coin-logo"
-                />
-              </div>
-            </div>
-            <div className="deposit-form-group">
-              <label htmlFor="usdAmount">Amount (USD):</label>
+          <form onSubmit={createQuote} className="deposit-amount-form">
+            <label htmlFor="deposit-usd-amount">Amount in USD</label>
+            <div className="deposit-amount-input-wrap">
+              <span>$</span>
               <input
+                id="deposit-usd-amount"
                 type="number"
-                id="usdAmount"
+                min={MINIMUM_USD_AMOUNT}
+                step="0.01"
+                inputMode="decimal"
+                placeholder="100.00"
                 value={usdAmount}
-                onChange={(e) => setUsdAmount(e.target.value)}
-                min="10"
-                step="1"
-                placeholder="Enter USD amount"
+                onChange={(event) => {
+                  setUsdAmount(event.target.value);
+                  setError('');
+                  setNotice('');
+                }}
                 required
-                className="deposit-input"
               />
+              <span className="deposit-currency-tag">USD</span>
             </div>
-            <div className="deposit-form-group">
-              <label htmlFor="walletAddress">Your Wallet Address:</label>
-              <input
-                type="text"
-                id="walletAddress"
-                value={walletAddress}
-                onChange={(e) => setWalletAddress(e.target.value)}
-                placeholder={`Paste your ${coin.toUpperCase()} wallet address`}
-                required
-                className="deposit-input"
-              />
-            </div>
+            <small>Minimum deposit: {formatUsd(MINIMUM_USD_AMOUNT)}</small>
+            <button type="submit" className="deposit-primary-button" disabled={quoteLoading}>
+              {quoteLoading ? 'Getting live Bitcoin price…' : quote ? 'Refresh BTC quote' : 'Get Bitcoin payment details'}
+              {!quoteLoading && <FaArrowRight aria-hidden="true" />}
+            </button>
           </form>
 
-          {walletAddress && parseFloat(usdAmount) >= 10 && !isNaN(usdAmount) && (
-            <>
-              <div className="deposit-preview-card">
-                <h4>Deposit Preview</h4>
-                <p>
-                  <strong>Coin:</strong>{' '}
-                  <img
-                    src={supportedCoins.find((c) => c.symbol === coin)?.logo}
-                    alt={coin}
-                    className="coin-logo"
-                    style={{ marginLeft: 6, marginRight: 6, verticalAlign: 'middle' }}
-                  />
-                  {supportedCoins.find((c) => c.symbol === coin)?.name}
-                </p>
-                <p>
-                  <strong>Amount (USD):</strong> ${usdAmount}
-                </p>
-                <p>
-                  <strong>Est. You Receive:</strong>{' '}
-                  {estimatedCrypto && coinPrice
-                    ? `${estimatedCrypto} ${coin.toUpperCase()}`
-                    : 'Loading...'}
-                </p>
-                <p>
-                  <strong>Wallet Address:</strong> <span className="mono">{walletAddress}</span>
-                </p>
+          {quote && estimatedBtc && (
+            <div className="deposit-conversion-card" aria-live="polite">
+              <div>
+                <span>Estimated Bitcoin to send</span>
+                <strong><FaBitcoin aria-hidden="true" /> {estimatedBtc} BTC</strong>
               </div>
-
-              <button
-                className="moonpay-buy-btn"
-                onClick={handleBuyClick}
-                type="button"
-                disabled={loading}
-              >
-                {loading ? 'Processing...' : 'Buy with MoonPay'}
-              </button>
-            </>
+              <div className="deposit-conversion-divider" />
+              <div>
+                <span>Reference exchange rate</span>
+                <strong>1 BTC = {formatUsd(quote.btcUsd)}</strong>
+              </div>
+              <small>
+                Indicative quote from {quote.quoteSource}
+                {quote.quotedAt ? ` · ${new Date(quote.quotedAt).toLocaleTimeString()}` : ''}
+              </small>
+            </div>
           )}
 
-          <div className="deposit-watermark">
-            <span role="img" aria-label="crypto">
-              💸
-            </span>
-          </div>
-          <FundsDepositRequest />
-        </div>
+          {error && <p className="deposit-feedback error" role="alert">{error}</p>}
+          {notice && <p className="deposit-feedback success" role="status">{notice}</p>}
+        </section>
+
+        {quote && estimatedBtc && (
+          <section className="deposit-card deposit-payment-card">
+            <div className="deposit-card-heading">
+              <span className="deposit-heading-icon bitcoin"><FaBitcoin aria-hidden="true" /></span>
+              <div>
+                <span className="deposit-card-eyebrow">BITCOIN NETWORK ONLY</span>
+                <h2>Send your payment</h2>
+              </div>
+              <span className="deposit-live-badge"><FaCheckCircle aria-hidden="true" /> Address ready</span>
+            </div>
+
+            <div className="deposit-payment-grid">
+              <div className="deposit-qr-frame">
+                {qrCode ? (
+                  <img src={qrCode} alt="Bitcoin payment QR code with the estimated amount" />
+                ) : (
+                  <div className="deposit-qr-loading" role="status">
+                    <FaQrcode aria-hidden="true" />
+                    Preparing payment QR…
+                  </div>
+                )}
+                <span>Scan with your Bitcoin wallet</span>
+              </div>
+
+              <div className="deposit-payment-info">
+                <div className="deposit-send-amount">
+                  <span>Send this amount</span>
+                  <strong>{estimatedBtc} <small>BTC</small></strong>
+                  <button type="button" onClick={() => copyText(estimatedBtc, 'BTC amount')}>
+                    <FaCopy aria-hidden="true" /> Copy amount
+                  </button>
+                </div>
+                <div className="deposit-wallet-field">
+                  <span>Receiving Bitcoin wallet</span>
+                  <code>{quote.walletAddress}</code>
+                  <button type="button" onClick={() => copyText(quote.walletAddress, 'Wallet address')}>
+                    <FaCopy aria-hidden="true" /> Copy wallet address
+                  </button>
+                </div>
+                {copyMessage && <small className="deposit-copy-message" role="status">{copyMessage}</small>}
+              </div>
+            </div>
+
+            <div className="deposit-safety-note">
+              <FaShieldAlt aria-hidden="true" />
+              <p>
+                Send <strong>Bitcoin on the Bitcoin network only</strong>. Sending another asset or
+                using another network may result in permanent loss. This quote is an estimate; your
+                wallet or exchange may charge a network fee.
+              </p>
+            </div>
+
+            <form className="deposit-reference-form" onSubmit={submitDeposit}>
+              <label htmlFor="deposit-transaction-reference">Transaction ID (TXID)</label>
+              <div>
+                <input
+                  id="deposit-transaction-reference"
+                  value={transactionReference}
+                  onChange={(event) => setTransactionReference(event.target.value)}
+                  placeholder="Paste the transaction ID after sending BTC"
+                  maxLength={200}
+                  required
+                />
+                <button type="submit" className="deposit-primary-button" disabled={submitting}>
+                  {submitting ? 'Submitting…' : 'Submit for review'}
+                  {!submitting && <FaArrowRight aria-hidden="true" />}
+                </button>
+              </div>
+              <small>
+                <FaClock aria-hidden="true" /> Your deposit is not credited automatically. Our team
+                reviews the transaction before adding funds to your balance.
+              </small>
+            </form>
+          </section>
+        )}
+
+        <section className="deposit-trust-strip">
+          <div><FaLock aria-hidden="true" /><span><strong>Private & secure</strong><small>Use the receiving address shown in this payment step.</small></span></div>
+          <div><FaShieldAlt aria-hidden="true" /><span><strong>Manually verified</strong><small>Funds are only credited after review.</small></span></div>
+          <div><FaBitcoin aria-hidden="true" /><span><strong>Bitcoin deposits</strong><small>Use the Bitcoin main network only.</small></span></div>
+        </section>
       </div>
-    </div>
+
+      <div className="deposit-history-wrap">
+        <FundsDepositRequest refreshKey={historyRefreshKey} />
+      </div>
+    </main>
   );
 };
 

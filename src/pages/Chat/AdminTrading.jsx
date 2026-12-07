@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { apiRequest, getStoredAuthToken } from '../../lib/mongoCompat/shared';
+import { tradingAccountLabel } from '../../lib/tradingLabels';
 import './AdminTrading.css';
 
 const views = {
@@ -195,7 +196,7 @@ const AdminTrading = ({ mode }) => {
           <strong>{account.user?.name || 'Unnamed user'}</strong>
           <span>{account.user?.email || '-'}</span>
         </td>
-        <td>{account.accountType}</td>
+        <td>{tradingAccountLabel(account.accountType)}</td>
         <td>
           {account.currency} {formatQuantity(account.balance)}
         </td>
@@ -313,7 +314,7 @@ const AdminTrading = ({ mode }) => {
 
       {mode === 'markets' && (
         <p className="admin-trading-notice">
-          Simulated/admin-controlled demo prices. These are not exchange executions.
+          Prices are simulated and admin-controlled; orders do not execute on an external exchange.
         </p>
       )}
       {message && (
@@ -395,7 +396,7 @@ const AdminTrading = ({ mode }) => {
               </button>
             </div>
             <p className="admin-trading-notice">
-              All price controls affect simulated demo trading only.
+              Price controls affect simulated trades only.
             </p>
             <label>
               Name

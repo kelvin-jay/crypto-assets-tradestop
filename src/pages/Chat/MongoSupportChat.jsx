@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FiAlertCircle, FiCheck, FiChevronRight, FiImage, FiMessageCircle, FiPaperclip, FiSend, FiShield, FiUser, FiX } from 'react-icons/fi';
 import { Link } from 'react-router-dom';
 import { apiRequest, getCurrentUser, getStoredAuthToken } from '../../lib/mongoCompat/shared';
+import { isPreviewableSupportImage, SUPPORT_ATTACHMENT_ACCEPT } from '../../lib/supportAttachments';
 import './MongoSupportChat.css';
 
 const API_BASE = (import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000').replace(/\/$/, '');
@@ -42,7 +43,7 @@ const Attachment = ({ conversationId, messageId, attachment, admin = false }) =>
 
   if (failed) return <div className="mongo-support-attachment-failed"><FiAlertCircle /> Attachment unavailable</div>;
   if (!url) return <div className="mongo-support-attachment-loading">Loading attachment…</div>;
-  const isImage = attachment?.mimetype?.startsWith('image/');
+  const isImage = isPreviewableSupportImage(attachment?.mimetype);
   return isImage ? (
     <a className="mongo-support-image-link" href={url} target="_blank" rel="noreferrer">
       <img src={url} alt={attachment.originalName || 'Support attachment'} />
@@ -57,6 +58,7 @@ const Attachment = ({ conversationId, messageId, attachment, admin = false }) =>
 
 const MongoSupportChat = () => {
   const user = getCurrentUser();
+  const userId = user?.uid;
   const [open, setOpen] = useState(false);
   const [conversation, setConversation] = useState(null);
   const [text, setText] = useState('');
@@ -98,7 +100,7 @@ const MongoSupportChat = () => {
     conversationRef.current = null;
     setConversation(null);
 
-    if (!user) {
+    if (!userId) {
       setLoading(false);
       return;
     }
@@ -109,7 +111,7 @@ const MongoSupportChat = () => {
       conversationRequestRef.current += 1;
       conversationLoadInFlightRef.current = false;
     };
-  }, [user?.uid]);
+  }, [userId]);
   useEffect(() => {
     const handleOpenSupport = (event) => {
       const message = String(event.detail?.message || '').trim();
@@ -121,10 +123,10 @@ const MongoSupportChat = () => {
     return () => window.removeEventListener('open-support-chat', handleOpenSupport);
   }, []);
   useEffect(() => {
-    if (!open || !user) return undefined;
+    if (!open || !userId) return undefined;
     const interval = window.setInterval(() => loadConversation(), 5000);
     return () => window.clearInterval(interval);
-  }, [open, user?.uid]);
+  }, [open, userId]);
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [conversation?.messages?.length, open]);
 
   const send = async (event) => {
@@ -147,6 +149,18 @@ const MongoSupportChat = () => {
     } finally {
       setSending(false);
     }
+  };
+
+  const handleFileChange = (event) => {
+    const nextFile = event.target.files?.[0] || null;
+    if (nextFile && nextFile.size > 8 * 1024 * 1024) {
+      setError('Attachments must be 8 MB or smaller.');
+      event.target.value = '';
+      setFile(null);
+      return;
+    }
+    setError('');
+    setFile(nextFile);
   };
 
   const onKeyDown = (event) => {
@@ -233,12 +247,12 @@ const MongoSupportChat = () => {
 
           <div className="mongo-support-composer-wrap">
             <form className="mongo-support-composer" onSubmit={send}>
-              <input ref={fileRef} type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.heic,.heif,.pdf,.txt,image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,application/pdf,text/plain" hidden onChange={(event) => { const nextFile = event.target.files?.[0] || null; if (nextFile && nextFile.size > 8 * 1024 * 1024) { setError('Attachments must be 8 MB or smaller.'); event.target.value = ''; setFile(null); return; } setError(''); setFile(nextFile); }} />
+              <input ref={fileRef} type="file" accept={SUPPORT_ATTACHMENT_ACCEPT} hidden onChange={handleFileChange} />
               <button type="button" className="mongo-support-icon-btn" title="Attach screenshot or file" onClick={() => fileRef.current?.click()}><FiPaperclip /></button>
               <textarea value={text} onChange={(event) => setText(event.target.value)} onKeyDown={onKeyDown} maxLength={4000} placeholder="Type your message…" rows={1} />
               <button className="mongo-support-send" disabled={sending || (!text.trim() && !file)} title="Send message">{sending ? <span className="mongo-support-spinner" /> : <FiSend />}</button>
             </form>
-            <small className="mongo-support-composer-hint">Enter to send · Shift + Enter for a new line · Images up to 8 MB</small>
+            <small className="mongo-support-composer-hint">Enter to send · Shift + Enter for a new line · Images and documents up to 8 MB</small>
           </div>
 
           {!conversation?.escalated && <button type="button" className="mongo-support-human" onClick={escalate}><FiUser /> Need a human agent? <span>Connect me</span></button>}
@@ -259,7 +273,11 @@ const MongoSupportChat = () => {
           )}
         </section>
       )}
-      <button className={`mongo-support-launcher ${open ? 'open' : ''}`} type="button" onClick={() => setOpen((value) => !value)} aria-label={open ? 'Close support chat' : 'Open support chat'}>
+      <button className={`mongo-support-launcher ${open ? 'open' : ''}`} type="button" onClick={() => {
+        const shouldOpen = !open;
+        setOpen(shouldOpen);
+        if (shouldOpen && userId) loadConversation({ force: true });
+      }} aria-label={open ? 'Close support chat' : 'Open support chat'}>
         <span className="mongo-support-launcher-icon">{open ? <FiX /> : <FiMessageCircle />}</span>
         <span className="mongo-support-launcher-copy"><strong>{open ? 'Close' : 'Support'}</strong><small>{open ? 'Chat' : user ? 'We’re online' : 'Sign in to chat'}</small></span>
         {!open && <i className="mongo-support-online" />}

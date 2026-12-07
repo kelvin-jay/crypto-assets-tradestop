@@ -1,29 +1,91 @@
 .preloader {
-  width: 34px;
-  height: 34px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  position: fixed;
+  z-index: 9999;
+  top: 0;
+  left: 0;
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform, opacity;
+  transition: opacity 180ms ease;
 }
 
-.circle {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1.5px solid #4cae4f;
-  position: relative;
-  box-shadow: 0 2px 12px #ace3ae;
-  background: transparent;
+.preloader.is-visible {
+  opacity: 1;
 }
 
-.dot {
-  width: 5px;
-  height: 5px;
-  background: #4cae4f;
-  border-radius: 50%;
+.preloader__orbit,
+.preloader__pulse,
+.preloader__core {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  box-shadow: 0 0 8px #ace3ae;
-  transition: box-shadow 0.2s;
+  display: block;
+  border-radius: 50%;
+}
+
+.preloader__orbit {
+  inset: 3px;
+  border: 1px solid rgba(85, 185, 255, 0.3);
+}
+
+.preloader__orbit--outer {
+  border-top-color: #73d5ff;
+  border-right-color: rgba(115, 213, 255, 0.78);
+  box-shadow: 0 0 20px rgba(58, 181, 255, 0.12);
+  animation: preloader-spin 3.8s linear infinite;
+}
+
+.preloader__orbit--inner {
+  inset: 10px;
+  border-color: rgba(84, 223, 197, 0.12);
+  border-bottom-color: rgba(84, 223, 197, 0.72);
+  animation: preloader-spin 5.2s linear infinite reverse;
+}
+
+.preloader__pulse {
+  inset: 17px;
+  border: 1px solid rgba(115, 213, 255, 0.22);
+  animation: preloader-pulse 2.2s ease-out infinite;
+}
+
+.preloader__core {
+  width: 8px;
+  height: 8px;
+  background: linear-gradient(135deg, #8bdcff, #54dfc5);
+  box-shadow:
+    0 0 10px rgba(85, 185, 255, 0.8),
+    0 0 22px rgba(84, 223, 197, 0.44);
+}
+
+@keyframes preloader-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes preloader-pulse {
+  0% {
+    opacity: 0.65;
+    transform: scale(0.7);
+  }
+
+  75%,
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preloader__orbit,
+  .preloader__pulse {
+    animation: none;
+  }
+
+  .preloader {
+    transition: none;
+  }
 }

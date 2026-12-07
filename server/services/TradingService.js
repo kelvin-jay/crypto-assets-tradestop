@@ -8,10 +8,10 @@ import TransactionLedger from '../models/TransactionLedger.js';
 import User from '../models/User.js';
 import { getTradingSettings } from './TradingSettingsService.js';
 
-export const ensureTradingAccount = async (userId, session) =>
-  TradingAccount.findOneAndUpdate(
+export const ensureTradingAccount = async (userId, session) => {
+  const account = await TradingAccount.findOneAndUpdate(
     { user: userId },
-    { $setOnInsert: { user: userId, accountType: 'demo', balance: 10000 } },
+    { $setOnInsert: { user: userId, accountType: 'live', balance: 0 } },
     {
       upsert: true,
       returnDocument: 'after',
@@ -19,6 +19,29 @@ export const ensureTradingAccount = async (userId, session) =>
       ...(session ? { session } : {}),
     }
   );
+
+  const hasDefaultDemoBalance =
+    account.accountType === 'demo' &&
+    Number(account.balance) === 10000 &&
+    Number(account.reservedMargin || 0) === 0 &&
+    Number(account.realizedPnl || 0) === 0;
+  if (!hasDefaultDemoBalance) return account;
+
+  const activityQueries = [
+    TradeOrder.exists({ account: account._id, status: 'filled' }),
+    Position.exists({ account: account._id }),
+    TransactionLedger.exists({ account: account._id }),
+  ];
+  const activity = await Promise.all(
+    activityQueries.map((query) => (session ? query.session(session) : query))
+  );
+  if (activity.some(Boolean)) return account;
+
+  account.accountType = 'live';
+  account.balance = 0;
+  await account.save(session ? { session } : undefined);
+  return account;
+};
 
 export const calculatePositionPnl = (position, market) => {
   if (!position || position.status !== 'open' || !market) return 0;
@@ -115,7 +138,7 @@ export const placeMarketOrder = async ({
       const fee = notional * Number(settings.tradingFeeRate);
       const requiredMargin = notional / lev;
       if (account.balance < requiredMargin + fee)
-        throw new Error('Insufficient demo trading balance.');
+        throw new Error('Insufficient trading account balance.');
 
       const [order] = await TradeOrder.create(
         [
@@ -214,7 +237,7 @@ export const placeMarketOrder = async ({
             referenceType: 'trade_order',
             referenceId: String(order._id),
             idempotencyKey: `order:${order._id}:margin`,
-            description: 'Demo trading margin reserved.',
+            description: 'Trading margin reserved.',
             performedBy: userId,
           },
         ],
@@ -234,7 +257,7 @@ export const placeMarketOrder = async ({
             referenceType: 'trade_order',
             referenceId: String(order._id),
             idempotencyKey: `order:${order._id}:fee`,
-            description: 'Demo order execution fee.',
+            description: 'Order execution fee.',
             performedBy: userId,
           },
         ],
