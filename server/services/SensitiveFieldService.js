@@ -21,6 +21,30 @@ export const encryptSensitiveValue = (value) => {
   return `v1:${iv.toString('base64')}:${tag.toString('base64')}:${ciphertext.toString('base64')}`;
 };
 
+export const encryptSensitiveBuffer = (value) => {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', getEncryptionKey(), iv);
+  const ciphertext = Buffer.concat([cipher.update(value), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), ciphertext]);
+};
+
+export const decryptSensitiveBuffer = (value) => {
+  const encrypted = Buffer.from(value || []);
+  if (encrypted.length < 28) {
+    throw new Error('Sensitive document is not in the supported encrypted format.');
+  }
+  const decipher = crypto.createDecipheriv(
+    'aes-256-gcm',
+    getEncryptionKey(),
+    encrypted.subarray(0, 12)
+  );
+  decipher.setAuthTag(encrypted.subarray(12, 28));
+  return Buffer.concat([
+    decipher.update(encrypted.subarray(28)),
+    decipher.final(),
+  ]);
+};
+
 export const decryptSensitiveValue = (value) => {
   const [version, ivText, tagText, dataText] = String(value || '').split(':');
   if (version !== 'v1' || !ivText || !tagText || !dataText) {
