@@ -15,7 +15,6 @@ import {
 const router = express.Router();
 
 router.use(requireAuth);
-
 // ============================================================
 // BITCOIN DEPOSIT QUOTE CACHE
 // ============================================================
@@ -23,16 +22,116 @@ router.use(requireAuth);
 let cachedBitcoinQuote = null;
 let cachedBitcoinQuoteAt = 0;
 
-// Prevent multiple simultaneous CoinGecko requests
+// Shared request prevents simultaneous CoinGecko requests
 let bitcoinQuoteRequest = null;
 
-// Prevent repeated requests when CoinGecko is rate-limiting us
+// Provider rate-limit cooldown
 let bitcoinQuoteRetryAfter = 0;
 
 // Cache settings
-const BITCOIN_QUOTE_CACHE_MS = 60_000;       // 60 seconds
+const BITCOIN_QUOTE_CACHE_MS = 60_000;       // 1 minute
 const BITCOIN_QUOTE_MAX_STALE_MS = 180_000;  // 3 minutes
 const BITCOIN_QUOTE_RETRY_MS = 30_000;       // 30 seconds
+
+// ============================================================
+// BITCOIN QUOTE RESPONSE HELPERS
+// ============================================================
+
+function sendBitcoinQuote(res, isStale = false) {
+  return res.json({
+    walletAddress: defaultBitcoinWallet,
+    btcUsd: cachedBitcoinQuote,
+    quotedAt: new Date(cachedBitcoinQuoteAt).toISOString(),
+    quoteSource: 'CoinGecko',
+    isStale,
+  });
+}
+
+function hasUsableCachedQuote() {
+  return (
+    cachedBitcoinQuote !== null &&
+    Date.now() - cachedBitcoinQuoteAt <= BITCOIN_QUOTE_MAX_STALE_MS
+  );
+}
+
+// ============================================================
+// FETCH BITCOIN QUOTE
+// ============================================================
+
+function fetchBitcoinQuote() {
+  if (bitcoinQuoteRequest) {
+    return bitcoinQuoteRequest;
+  }
+
+  const request = axios
+    .get('https://api.coingecko.com/api/v3/simple/price', {
+      params: {
+        ids: 'bitcoin',
+        vs_currencies: 'usd',
+      },
+      timeout: 8000,
+    })
+    .then((response) => {
+      const btcUsd = Number(response.data?.bitcoin?.usd);
+
+      if (!Number.isFinite(btcUsd) || btcUsd <= 0) {
+        throw new Error('Invalid Bitcoin price received from CoinGecko.');
+      }
+
+      cachedBitcoinQuote = btcUsd;
+      cachedBitcoinQuoteAt = Date.now();
+
+      // Clear cooldown after a successful response
+      bitcoinQuoteRetryAfter = 0;
+
+      return btcUsd;
+    })
+    .catch((error) => {
+      const status = error.response?.status;
+
+      if (status === 429) {
+        const retryAfter = error.response?.headers?.['retry-after'];
+
+        let retryDelay = BITCOIN_QUOTE_RETRY_MS;
+
+        if (retryAfter) {
+          const retrySeconds = Number(retryAfter);
+
+          if (Number.isFinite(retrySeconds) && retrySeconds > 0) {
+            retryDelay = retrySeconds * 1000;
+          } else {
+            const retryDate = Date.parse(retryAfter);
+
+            if (Number.isFinite(retryDate)) {
+              retryDelay = Math.max(1000, retryDate - Date.now());
+            }
+          }
+        }
+
+        bitcoinQuoteRetryAfter = Date.now() + retryDelay;
+      } else {
+        // Short cooldown for other provider failures
+        bitcoinQuoteRetryAfter = Date.now() + 10_000;
+      }
+
+      console.error(
+        'CoinGecko Bitcoin quote error:',
+        status || error.code || error.message
+      );
+
+      throw error;
+    })
+    .finally(() => {
+      // Only clear the request that this function created
+      if (bitcoinQuoteRequest === request) {
+        bitcoinQuoteRequest = null;
+      }
+    });
+
+  bitcoinQuoteRequest = request;
+
+  return request;
+}
 
 // ============================================================
 // GET BITCOIN DEPOSIT INSTRUCTIONS
@@ -41,33 +140,18 @@ const BITCOIN_QUOTE_RETRY_MS = 30_000;       // 30 seconds
 router.get('/deposit-instructions', async (_req, res) => {
   const now = Date.now();
 
-  // 1. Return cached quote if it is still fresh
+  // 1. Return fresh cached quote
   if (
-    cachedBitcoinQuote &&
+    cachedBitcoinQuote !== null &&
     now - cachedBitcoinQuoteAt < BITCOIN_QUOTE_CACHE_MS
   ) {
-    return res.json({
-      walletAddress: defaultBitcoinWallet,
-      btcUsd: cachedBitcoinQuote,
-      quotedAt: new Date(cachedBitcoinQuoteAt).toISOString(),
-      quoteSource: 'CoinGecko',
-      isStale: false,
-    });
+    return sendBitcoinQuote(res, false);
   }
 
-  // 2. Check whether CoinGecko is temporarily rate-limited
+  // 2. Respect provider cooldown
   if (now < bitcoinQuoteRetryAfter) {
-    if (
-      cachedBitcoinQuote &&
-      now - cachedBitcoinQuoteAt <= BITCOIN_QUOTE_MAX_STALE_MS
-    ) {
-      return res.json({
-        walletAddress: defaultBitcoinWallet,
-        btcUsd: cachedBitcoinQuote,
-        quotedAt: new Date(cachedBitcoinQuoteAt).toISOString(),
-        quoteSource: 'CoinGecko',
-        isStale: true,
-      });
+    if (hasUsableCachedQuote()) {
+      return sendBitcoinQuote(res, true);
     }
 
     return res.status(503).json({
@@ -76,101 +160,26 @@ router.get('/deposit-instructions', async (_req, res) => {
     });
   }
 
-  // 3. Reuse an existing request if another request is already fetching a quote
-  if (!bitcoinQuoteRequest) {
-    bitcoinQuoteRequest = (async () => {
-      try {
-        const response = await axios.get(
-          'https://api.coingecko.com/api/v3/simple/price',
-          {
-            params: {
-              ids: 'bitcoin',
-              vs_currencies: 'usd',
-            },
-            timeout: 8000,
-          }
-        );
-
-        const btcUsd = Number(response.data?.bitcoin?.usd);
-
-        if (!Number.isFinite(btcUsd) || btcUsd <= 0) {
-          throw new Error('Invalid Bitcoin price received from CoinGecko.');
-        }
-
-        // Save successful quote
-        cachedBitcoinQuote = btcUsd;
-        cachedBitcoinQuoteAt = Date.now();
-
-        // Reset retry cooldown
-        bitcoinQuoteRetryAfter = 0;
-
-        return btcUsd;
-
-      } catch (error) {
-        const status = error.response?.status;
-
-        // Handle CoinGecko rate limiting
-        if (status === 429) {
-          const retryAfter = error.response?.headers?.['retry-after'];
-          const retrySeconds = Number(retryAfter);
-
-          bitcoinQuoteRetryAfter =
-            Number.isFinite(retrySeconds) && retrySeconds > 0
-              ? Date.now() + retrySeconds * 1000
-              : Date.now() + BITCOIN_QUOTE_RETRY_MS;
-
-        } else {
-          // Avoid repeatedly hitting an unavailable provider
-          bitcoinQuoteRetryAfter = Date.now() + 10_000;
-        }
-
-        console.error(
-          'CoinGecko Bitcoin quote error:',
-          status || error.code || error.message
-        );
-
-        throw error;
-      }
-    })();
-  }
-
-  // 4. Wait for the current quote request
+  // 3. Fetch a quote or reuse an existing in-flight request
   try {
-    const btcUsd = await bitcoinQuoteRequest;
+    await fetchBitcoinQuote();
 
-    return res.json({
-      walletAddress: defaultBitcoinWallet,
-      btcUsd,
-      quotedAt: new Date(cachedBitcoinQuoteAt).toISOString(),
-      quoteSource: 'CoinGecko',
-      isStale: false,
-    });
-
-  } catch (error) {
-
-    // 5. Use a previously retrieved quote if it is still within the allowed age
-    if (
-      cachedBitcoinQuote &&
-      Date.now() - cachedBitcoinQuoteAt <= BITCOIN_QUOTE_MAX_STALE_MS
-    ) {
-      return res.json({
-        walletAddress: defaultBitcoinWallet,
-        btcUsd: cachedBitcoinQuote,
-        quotedAt: new Date(cachedBitcoinQuoteAt).toISOString(),
-        quoteSource: 'CoinGecko',
-        isStale: true,
-      });
+    return sendBitcoinQuote(res, false);
+  } catch {
+    // 4. Fall back to the last successful quote when still usable
+    if (hasUsableCachedQuote()) {
+      return sendBitcoinQuote(res, true);
     }
 
     return res.status(503).json({
-      error: 'Bitcoin price is temporarily unavailable. Please try again.',
+      error: 'Bitcoin price is temporarily unavailable. Please try again shortly.',
+      retryAfter: Math.max(
+        1,
+        Math.ceil((bitcoinQuoteRetryAfter - Date.now()) / 1000)
+      ),
     });
-
-  } finally {
-    bitcoinQuoteRequest = null;
   }
 });
-
 // ============================================================
 // GET FUNDS ACCOUNTS
 // ============================================================
