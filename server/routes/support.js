@@ -5,8 +5,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import SupportConversation from '../models/SupportConversation.js';
 import { requireAuth } from '../db/middleware/auth.js';
-import User from '../models/User.js';
 import { createAdminAlert } from '../services/AdminAlertService.js';
+import { getSupportBotReply } from '../../shared/supportBot.js';
 import {
   isSupportedAttachmentMimeType,
   resolveUploadPath,
@@ -71,24 +71,6 @@ const classifyMessage = (message) => {
   return { mode: 'normal', escalate: false };
 };
 
-const getBotReply = (message, userName = 'there') => {
-  const lower = String(message || '').toLowerCase().trim();
-  if (/^(hi|hello|hey|good morning|good afternoon|good evening)\b/.test(lower)) return `Hello ${userName}! 👋 Welcome to Crypto Assets Tradestop support. What can I help you with today?`;
-  if (/withdraw|cashout|payout/.test(lower)) return `I can help with withdrawal questions. Please check the Withdraw section for the current status and instructions. If your withdrawal is pending, declined, missing, or requires an authorization step, I can route the conversation to a support agent for account-specific assistance.`;
-  if (/deposit|fund|add money|payment|funding/.test(lower)) return `For deposits, open the Deposit/Funds section and follow the available payment instructions. I can explain the general process, but an agent should review account-specific payment problems such as a missing or disputed deposit.`;
-  if (/trade|trading|order|position|profit|loss|leverage|margin/.test(lower)) return `For trading questions, I can explain general order, position, margin, and trading-history information. I cannot see or invent your private account results, so account-specific trade issues should be reviewed by Support.`;
-  if (/password|login|sign in|forgot.*password|reset.*password/.test(lower)) return `You can use the account password-reset flow to regain access. Never send your password, OTP, 2FA secret, or authorization code in chat. If you cannot sign in after resetting it, I can escalate the issue to Support.`;
-  if (/2fa|two[- ]factor|otp|verification code/.test(lower)) return `For security, never share an OTP, 2FA secret, recovery code, or authorization code with anyone in chat. Use the verification flow provided by the platform. If a code is not arriving or your 2FA is locked, Support can review the account safely.`;
-  if (/kyc|verify|verification|identity/.test(lower)) return `KYC questions can usually be handled from the verification section. Only upload documents through the platform's official secure form. Do not post identity documents or sensitive personal numbers directly in chat unless Support specifically requests a safe upload through the platform.`;
-  if (/fee|fees|charge|commission|spread/.test(lower)) return `Fees and trading costs can depend on the transaction or account configuration. I can explain the general fee information shown by the platform, but I won't invent a charge or quote an account-specific amount without verified account data.`;
-  if (/history|transactions|statement|activity/.test(lower)) return `Your account activity and trading history are available from the dashboard and Trade History areas. If a transaction is missing or looks incorrect, Support can investigate it with you.`;
-  if (/bonus|reward|promo|promotion|plan|upgrade/.test(lower)) return `Available promotions, plans, and account benefits are shown by the platform. Eligibility can vary by account, so Support should confirm any account-specific offer before you rely on it.`;
-  if (/safe|secure|security|protect|privacy/.test(lower)) return `Keep your password private, enable two-factor authentication where available, and never share OTPs, recovery codes, or authorization codes. If you believe the account is compromised, request Support immediately and avoid sending secrets in chat.`;
-  if (/what can you do|help|how can you help/.test(lower)) return `I can help with deposits, withdrawals, trading, account access, KYC, security, fees, transaction history, and general platform questions. For account-specific disputes, suspicious activity, or anything requiring an internal review, I can escalate you to Support.`;
-  if (lower.length < 5) return 'Could you please provide a little more detail so I can help you better?';
-  return `Thanks for explaining that, ${userName}. I can help with platform, account, deposits, withdrawals, trading, security, and support questions. If this requires an account review or a human decision, I can escalate it to Support.`;
-};
-
 const cleanAttachment = (file) => file ? ({ filename: file.filename, originalName: file.originalname, mimetype: file.mimetype, size: file.size, storagePath: file.path }) : undefined;
 
 router.get('/conversation', async (req, res) => {
@@ -130,11 +112,14 @@ router.post('/conversation/messages', handleAttachmentUpload, async (req, res) =
     }
 
     if (!conversation.escalated && conversation.mode !== 'human') {
-      const admin = await User.findOne({ role: 'admin', status: { $ne: 'locked' } }).select('_id').lean();
-      if (admin) {
-        conversation.messages.push({ sender: admin._id, senderRole: 'admin', text: getBotReply(text, displayName(req.user)), readByAdmin: true, readByUser: false });
-        conversation.lastMessageAt = new Date();
-      }
+      conversation.messages.push({
+        sender: req.user._id,
+        senderRole: 'support',
+        text: getSupportBotReply(text, displayName(req.user)),
+        readByAdmin: true,
+        readByUser: false,
+      });
+      conversation.lastMessageAt = new Date();
     }
 
     await conversation.save();

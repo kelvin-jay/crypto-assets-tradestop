@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { FiTrendingUp } from 'react-icons/fi';
+import { useState, useEffect, useRef } from 'react';
+import { FiTrendingUp, FiX } from 'react-icons/fi';
 import './EarnPopUp.css';
 
 const users = [
@@ -22,19 +22,23 @@ function EarnPopUp() {
   const [showPopup, setShowPopup] = useState(true);
   const [animateOut, setAnimateOut] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const intervalRef = useRef();
+  const transitionTimeoutRef = useRef();
+  const resumeTimeoutRef = useRef();
+  const swipeStartRef = useRef(null);
 
   useEffect(() => {
-    if (paused) return;
+    if (paused || dismissed) return undefined;
 
     intervalRef.current = setInterval(() => {
       setAnimateOut(true);
-      setTimeout(() => {
+      transitionTimeoutRef.current = setTimeout(() => {
         setAnimateOut(false);
         if (currentUserIndex === users.length - 1) {
           setShowPopup(false);
           setPaused(true);
-          setTimeout(() => {
+          resumeTimeoutRef.current = setTimeout(() => {
             setCurrentUserIndex(0);
             setShowPopup(true);
             setPaused(false);
@@ -45,15 +49,61 @@ function EarnPopUp() {
       }, 800); // Animation out duration
     }, 5000);
 
-    return () => clearInterval(intervalRef.current);
-  }, [currentUserIndex, paused]);
+    return () => {
+      clearInterval(intervalRef.current);
+      clearTimeout(transitionTimeoutRef.current);
+    };
+  }, [currentUserIndex, dismissed, paused]);
+
+  useEffect(() => () => clearTimeout(resumeTimeoutRef.current), []);
 
   const currentUser = users[currentUserIndex];
+  const dismissPopup = () => {
+    clearInterval(intervalRef.current);
+    clearTimeout(transitionTimeoutRef.current);
+    clearTimeout(resumeTimeoutRef.current);
+    setDismissed(true);
+    setPaused(true);
+    setShowPopup(false);
+  };
+
+  const handlePointerDown = (event) => {
+    if (event.pointerType === 'mouse') return;
+    swipeStartRef.current = { x: event.clientX, y: event.clientY };
+  };
+
+  const handlePointerUp = (event) => {
+    if (!swipeStartRef.current) return;
+    const deltaX = event.clientX - swipeStartRef.current.x;
+    const deltaY = event.clientY - swipeStartRef.current.y;
+    swipeStartRef.current = null;
+    if (Math.abs(deltaX) > 60 && Math.abs(deltaX) > Math.abs(deltaY) * 1.2) {
+      dismissPopup();
+    }
+  };
 
   return (
     <>
-      {showPopup && currentUser && (
-        <div className={`earn-popup-modern ${animateOut ? 'animate-out' : 'animate-in'}`}>
+      {showPopup && currentUser && !dismissed && (
+        <div
+          className={`earn-popup-modern ${animateOut ? 'animate-out' : 'animate-in'}`}
+          onPointerDown={handlePointerDown}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={() => { swipeStartRef.current = null; }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') dismissPopup();
+          }}
+          role="group"
+          aria-label="Recent earnings notification. Swipe to dismiss."
+        >
+          <button
+            className="earn-popup-dismiss"
+            type="button"
+            onClick={dismissPopup}
+            aria-label="Dismiss earnings notification"
+          >
+            <FiX aria-hidden="true" />
+          </button>
           <div className="earn-popup-icon" aria-hidden="true">
             <FiTrendingUp />
           </div>

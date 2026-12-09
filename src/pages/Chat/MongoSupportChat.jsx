@@ -12,7 +12,10 @@ const suggestions = [
   { label: 'Account & verification', icon: <FiUser />, prompt: 'I need help with my account or verification.' },
   { label: 'Deposits', icon: <FiChevronRight />, prompt: 'I have a question about a deposit.' },
   { label: 'Withdrawals', icon: <FiChevronRight />, prompt: 'I need help with a withdrawal.' },
+  { label: 'Buy crypto', icon: <FiChevronRight />, prompt: 'How do I buy crypto?' },
   { label: 'Trading', icon: <FiChevronRight />, prompt: 'I have a question about trading.' },
+  { label: 'Copy trading', icon: <FiChevronRight />, prompt: 'How does copy trading work?' },
+  { label: 'Profile & password', icon: <FiUser />, prompt: 'How do I update my profile or password?' },
   { label: 'Security', icon: <FiShield />, prompt: 'I have a security question.' },
 ];
 
@@ -214,7 +217,7 @@ const MongoSupportChat = () => {
               <div className="mongo-support-welcome">
                 <div className="mongo-support-welcome-icon"><FiMessageCircle /></div>
                 <h3>How can we help?</h3>
-                <p>Ask about your account, deposits, withdrawals, trading, verification, or security.</p>
+                <p>Ask about account access, funds, crypto purchases, markets, trading, verification, or security.</p>
                 <div className="mongo-support-suggestions">
                   {suggestions.map((item) => (
                     <button type="button" key={item.label} onClick={() => setText(item.prompt)}>{item.icon}<span>{item.label}</span><FiChevronRight /></button>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { db } from './appStorage';
 import Picker from 'emoji-picker-react';
+import { getSupportBotReply } from '../../../shared/supportBot.js';
 import './Chat.css';
 
 const getUserId = () => {
@@ -235,7 +236,7 @@ const Chat = () => {
     if (!escalated) {
       setBotTyping(true);
       setTimeout(() => {
-        const botReply = getBotReply(msg, userName);
+        const botReply = getSupportBotReply(msg, userName);
         messagesRef.push({
           text: botReply,
           isAdmin: true,
@@ -247,64 +248,6 @@ const Chat = () => {
 
     setNewMessage('');
     setFile(null);
-  };
-
-  // Smarter bot reply function
-  const getBotReply = (msg, userName) => {
-    const lowerMsg = msg.toLowerCase();
-
-    // Greetings
-    if (/^(hi|hello|hey|good morning|good afternoon|good evening)/i.test(lowerMsg)) {
-      return `Hello ${userName || 'there'}! 👋 How can I assist you today?`;
-    }
-
-    // Password reset
-    if (/password|reset.*password/.test(lowerMsg)) {
-      return `Hi ${userName || 'there'}, you can reset your password from your profile settings. If you have trouble, let us know!`;
-    }
-
-    // Withdrawals
-    if (/withdraw|cashout|payout/.test(lowerMsg)) {
-      return `Withdrawals can be made from your wallet page. Please ensure your account is verified.`;
-    }
-
-    // Deposits
-    if (/deposit|fund|add money/.test(lowerMsg)) {
-      return `To deposit funds, go to your wallet and click "Deposit". If you need help, just ask!`;
-    }
-
-    // Transaction history
-    if (/history|transactions|statement/.test(lowerMsg)) {
-      return `Your transaction history is available in your dashboard under "History".`;
-    }
-
-    // Support
-    if (/support|help|agent|contact/.test(lowerMsg)) {
-      return `You can chat with us here for support. If you need a human agent, just type "escalate".`;
-    }
-
-    // Security
-    if (/security|safe|protect|secure/.test(lowerMsg)) {
-      return `We use industry-standard encryption and security practices to keep your assets safe.`;
-    }
-
-    // Bonus
-    if (/bonus|reward|promo/.test(lowerMsg)) {
-      return `Bonuses and promotions are credited automatically if you qualify. Check our promotions page for more info.`;
-    }
-
-    // Escalate
-    if (/escalate|human|real person/.test(lowerMsg)) {
-      return `I can escalate this chat to a human agent. Please wait a moment while I connect you.`;
-    }
-
-    // Unknown or general
-    if (lowerMsg.length < 5) {
-      return `Could you please provide more details so I can assist you better?`;
-    }
-
-    // Fallback: echo with friendly message
-    return `Hi ${userName || 'there'}, thanks for your message! Our support team will review: "${msg}"`;
   };
 
   const onEmojiClick = (event, emojiObject) => {
