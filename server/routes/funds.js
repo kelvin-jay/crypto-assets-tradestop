@@ -65,12 +65,15 @@ function fetchBitcoinQuote() {
 
   const request = axios
     .get('https://api.coingecko.com/api/v3/simple/price', {
-      params: {
-        ids: 'bitcoin',
-        vs_currencies: 'usd',
-      },
-      timeout: 8000,
-    })
+  params: {
+    ids: 'bitcoin',
+    vs_currencies: 'usd',
+  },
+  headers: {
+    'x-cg-demo-api-key': process.env.COINGECKO_API_KEY,
+  },
+  timeout: 10000,
+})
     .then((response) => {
       const btcUsd = Number(response.data?.bitcoin?.usd);
 
